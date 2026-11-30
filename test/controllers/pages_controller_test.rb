@@ -11,6 +11,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "link[rel=alternate][hreflang='x-default'][href$='/en/privacy']"
   end
 
+  # Rails strips the trailing slash from the request path before the
+  # helper sees it; this pins that so the canonical keeps matching
+  # /sitemap.xml.
   test "a trailing slash does not change the canonical" do
     get "/en/privacy/"
     assert_response :success
@@ -29,11 +32,27 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "sign-in and password forms have no language versions and are not indexed" do
-    [ new_session_path, new_password_path, edit_password_path("some-token") ].each do |path|
-      get path
-      next if response.redirect? # an invalid reset token redirects away
+  # With a third site locale, a page written in two must not advertise
+  # the third: /sitemap.xml lists only the locales with a source file.
+  test "alternates list only the locales the page is written in" do
+    site_locales = I18n.available_locales
+    I18n.available_locales = site_locales + [ :fr ]
+    with_available_locales([ :en, :ja ]) do
+      get "/en/privacy"
       assert_response :success
+      assert_select "link[rel=alternate][hreflang=en]", 1
+      assert_select "link[rel=alternate][hreflang=ja]", 1
+      assert_select "link[rel=alternate][hreflang=fr]", 0
+    end
+  ensure
+    I18n.available_locales = site_locales
+  end
+
+  test "sign-in and password forms have no language versions and are not indexed" do
+    token = users(:one).password_reset_token
+    [ new_session_path, new_password_path, edit_password_path(token) ].each do |path|
+      get path
+      assert_response :success, path
       assert_select "link[rel=alternate][hreflang]", 0
       assert_select "meta[name=robots][content=noindex]"
     end

@@ -3,10 +3,8 @@
     its URL consolidates onto the locale that text is written in. The
     layout lists hreflang alternates only for @alternate_locales, so
     both match /sitemap.xml. %>
-<% canonical_locale = if @locales.include?(I18n.locale) then I18n.locale
-                      elsif @locales.include?(I18n.default_locale) then I18n.default_locale
-                      else @locales.first
-                      end %>
+<%# PagesController 404s unless the current or the default locale has a file. %>
+<% canonical_locale = @locales.include?(I18n.locale) ? I18n.locale : I18n.default_locale %>
 <% page_url = localized_current_url(canonical_locale) %>
 <% content_for :head do %>
   <% set_meta_tags(
