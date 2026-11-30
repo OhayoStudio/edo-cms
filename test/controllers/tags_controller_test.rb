@@ -33,6 +33,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
                         "Only published articles should be listed for a tag"
   end
 
+  test "a tag page names itself and declares its own canonical" do
+    get "/en/tags/#{@tag.slug}"
+    assert_response :success
+    assert_select "title", /#{@tag.name}/
+    assert_select "h1", /#{@tag.name}/
+    assert_select "link[rel=canonical][href$='/en/tags/#{@tag.slug}']"
+  end
+
   test "should show tag by its FriendlyId slug" do
     get tag_url(id: @tag.slug)
     assert_response :success

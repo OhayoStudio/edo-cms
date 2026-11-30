@@ -31,6 +31,14 @@ class CategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_includes assigns(:articles), @published_article
   end
 
+  test "a category page names itself and declares its own canonical" do
+    category = categories(:category_technology)
+    get "/en/categories/#{category.slug}"
+    assert_response :success
+    assert_select "title", /#{category.name}/
+    assert_select "link[rel=canonical][href$='/en/categories/#{category.slug}']"
+  end
+
   test "should show category by its FriendlyId slug" do
     get category_url(id: @category.slug)
     assert_response :success
