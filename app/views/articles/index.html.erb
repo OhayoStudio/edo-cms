@@ -1,4 +1,15 @@
-<% content_for :title, "Stories" %>
+<%# Also rendered for /tags/:id and /categories/:id. Each listing names
+    itself and declares its own URL, or Google folds the tag pages into
+    one another as duplicates. %>
+<% listing_name = @tag&.name || @category&.name || "Stories" %>
+<% content_for :title, listing_name %>
+<% content_for :head do %>
+  <% set_meta_tags(
+       title:     listing_name,
+       canonical: localized_current_url,
+       og: { title: "#{listing_name} | #{site_name}", url: localized_current_url }
+     ) %>
+<% end %>
 
 <%# /articles index — magazine archive layout
     Mock: design tokens map directly to the brand theme palette:
@@ -17,7 +28,7 @@
   <%# ─ Big header: "Stories" wordmark + meta ───────────────────────── %>
   <header class="flex items-end justify-between pb-6 md:pb-7 mb-10 md:mb-14 border-b-2 border-ink dark:border-rule">
     <h1 class="font-serif font-medium text-5xl md:text-7xl lg:text-[96px] leading-none tracking-tight m-0 text-ink dark:text-gray-300">
-      <%= @category ? @category.name : "Stories" %>
+      <%= listing_name %>
     </h1>
     <div class="hidden sm:block text-right pb-1.5">
       <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-sage-deep mb-1">The archive</div>

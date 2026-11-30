@@ -1,4 +1,14 @@
 Rails.application.routes.draw do
+  # One hostname per page: www.<APPLICATION_HOST> answers only to send
+  # visitors (and Google, which otherwise picks www as the canonical for
+  # some pages) to the apex. Without APPLICATION_HOST nothing is redirected.
+  www_host = ->(request) { (apex = ENV["APPLICATION_HOST"].presence) && request.host.casecmp?("www.#{apex}") }
+  constraints(www_host) do
+    match "(*path)", via: :all, to: redirect(status: 301) { |_params, request|
+      "#{request.protocol}#{ENV["APPLICATION_HOST"]}#{request.port_string}#{request.fullpath}"
+    }
+  end
+
   resource :session
   resources :passwords, param: :token
 
