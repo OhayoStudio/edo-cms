@@ -12,6 +12,10 @@ class SitemapsController < ApplicationController
   # cache header below.
   before_action { request.session_options[:skip] = true }
 
+  # Every path below names its locale, so the request's own locale is
+  # irrelevant, and switch_locale would persist ?locale= in a cookie.
+  skip_around_action :switch_locale
+
   def show
     @host    = helpers.site_url
     @entries = entries
@@ -38,34 +42,36 @@ class SitemapsController < ApplicationController
     add.call(changefreq: "monthly", priority: 0.5) { |l| about_path(locale: l) }
     add.call(changefreq: "monthly", priority: 0.3) { |l| colophon_path(locale: l) }
     add.call(changefreq: "daily",   priority: 0.7) { |l| articles_path(locale: l) }
+    add.call(changefreq: "weekly",  priority: 0.6) { |l| videos_path(locale: l) }
 
     # Markdown pages: only the locales that have their own source file.
     PagesController::SLUGS.each do |slug|
       locales = PagesController.available_locales(slug)
       next if locales.empty?
       add.call(locales: locales, changefreq: "monthly", priority: 0.3) do |l|
-        public_send("#{slug}_path", locale: l)
+        public_send("#{slug.tr('-', '_')}_path", locale: l)
       end
     end
 
-    Article.published.find_each do |article|
+    # Only the columns the URLs and lastmod need.
+    Article.published.select(:id, :slug, :updated_at).find_each do |article|
       add.call(lastmod: article.updated_at, changefreq: "weekly", priority: 0.8) { |l| article_path(article, locale: l) }
     end
 
     # Unpublished videos 404 in VideosController#show.
-    Video.joins(:story).where(stories: { is_published: true }).find_each do |video|
+    Video.joins(:story).where(stories: { is_published: true }).select(:id, :slug, :updated_at).find_each do |video|
       add.call(lastmod: video.updated_at, changefreq: "monthly", priority: 0.7) { |l| video_path(video, locale: l) }
     end
 
-    Category.active.not_deleted.find_each do |category|
+    Category.active.not_deleted.select(:id, :slug, :updated_at).find_each do |category|
       add.call(lastmod: category.updated_at, changefreq: "weekly", priority: 0.6) { |l| category_path(category, locale: l) }
     end
 
-    Tag.not_deleted.find_each do |tag|
+    Tag.not_deleted.select(:id, :slug).find_each do |tag|
       add.call(changefreq: "weekly", priority: 0.5) { |l| tag_path(tag, locale: l) }
     end
 
-    Author.active.find_each do |author|
+    Author.active.not_deleted.select(:id, :updated_at).find_each do |author|
       add.call(lastmod: author.updated_at, changefreq: "monthly", priority: 0.5) { |l| author_path(author, locale: l) }
     end
 

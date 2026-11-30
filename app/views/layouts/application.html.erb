@@ -8,12 +8,17 @@
           og:      { site_name: site_name, type: "website" },
           twitter: { site: cms_setting.social_links["twitter"].presence, card: "summary_large_image" }.compact
         ) %>
-    <%# The not found page has no route of its own to build language versions from. %>
-    <% unless content_for?(:no_alternates) %>
-      <% I18n.available_locales.each do |loc| %>
+    <%# Language versions of this page. A controller narrows them with
+        @alternate_locales (markdown pages exist only where they have a
+        source file); a view opts out with content_for :no_alternates
+        (the not found page and the sign-in forms have no localized route). %>
+    <% alternate_locales = @alternate_locales || I18n.available_locales %>
+    <% unless content_for?(:no_alternates) || alternate_locales.size <= 1 %>
+      <% alternate_locales.each do |loc| %>
         <link rel="alternate" hreflang="<%= loc %>" href="<%= localized_current_url(loc) %>">
       <% end %>
-      <link rel="alternate" hreflang="x-default" href="<%= localized_current_url(I18n.default_locale) %>">
+      <% x_default = alternate_locales.include?(I18n.default_locale) ? I18n.default_locale : alternate_locales.first %>
+      <link rel="alternate" hreflang="x-default" href="<%= localized_current_url(x_default) %>">
     <% end %>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

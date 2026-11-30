@@ -25,6 +25,7 @@ class PagesController < ApplicationController
 
     @slug    = slug
     @locales = self.class.available_locales(slug)
+    @alternate_locales = @locales # read by the layout's hreflang links
     @title = t("pages.#{slug}.title", default: slug.titleize)
     @html  = render_markdown(path)
   end

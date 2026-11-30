@@ -1,10 +1,13 @@
 <% content_for :title, @title %>
-<%# A page with a single source file renders the same text at every
-    locale: no hreflang alternates, and every URL consolidates onto the
-    one real version — matching /sitemap.xml. %>
-<% single_locale = @locales.one? %>
-<% content_for :no_alternates, "1" if single_locale %>
-<% page_url = localized_current_url(single_locale ? @locales.first : I18n.locale) %>
+<%# A locale without its own source file renders the fallback text, so
+    its URL consolidates onto the locale that text is written in. The
+    layout lists hreflang alternates only for @alternate_locales, so
+    both match /sitemap.xml. %>
+<% canonical_locale = if @locales.include?(I18n.locale) then I18n.locale
+                      elsif @locales.include?(I18n.default_locale) then I18n.default_locale
+                      else @locales.first
+                      end %>
+<% page_url = localized_current_url(canonical_locale) %>
 <% content_for :head do %>
   <% set_meta_tags(
        title:     @title,

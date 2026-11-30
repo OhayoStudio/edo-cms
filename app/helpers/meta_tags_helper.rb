@@ -29,7 +29,7 @@ module MetaTagsHelper
   def current_path_without_locale
     locales = I18n.available_locales.map(&:to_s).join("|")
     path = request.path.sub(%r{\A/(?:#{locales})(?=/|\z)}, "")
-    path == "/" ? "" : path
+    path.chomp("/")
   end
 
   def default_meta_description
