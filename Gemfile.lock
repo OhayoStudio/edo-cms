@@ -438,8 +438,6 @@ GEM
       addressable (~> 2.8)
       faraday (>= 0.17.5, < 3.a)
       jwt (>= 1.5, < 4.0)
-    sitemap_generator (7.1.1)
-      builder (~> 3.0)
     solid_cable (4.1.0)
       actioncable (>= 7.2)
       activejob (>= 7.2)
@@ -556,7 +554,6 @@ DEPENDENCIES
   selenium-webdriver
   sentry-rails
   sentry-ruby
-  sitemap_generator
   solid_cable
   solid_cache
   solid_queue

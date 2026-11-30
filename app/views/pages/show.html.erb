@@ -1,9 +1,16 @@
 <% content_for :title, @title %>
+<%# A locale without its own source file renders the fallback text, so
+    its URL consolidates onto the locale that text is written in. The
+    layout lists hreflang alternates only for @alternate_locales, so
+    both match /sitemap.xml. %>
+<%# PagesController 404s unless the current or the default locale has a file. %>
+<% canonical_locale = @locales.include?(I18n.locale) ? I18n.locale : I18n.default_locale %>
+<% page_url = localized_current_url(canonical_locale) %>
 <% content_for :head do %>
   <% set_meta_tags(
        title:     @title,
-       canonical: url_for(only_path: false),
-       og: { title: "#{@title} | #{site_name}", url: url_for(only_path: false) }
+       canonical: page_url,
+       og: { title: "#{@title} | #{site_name}", url: page_url }
      ) %>
 <% end %>
 

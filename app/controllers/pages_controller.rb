@@ -23,9 +23,18 @@ class PagesController < ApplicationController
     path = page_path(slug, I18n.locale) || page_path(slug, I18n.default_locale)
     return head :not_found unless path
 
-    @slug  = slug
+    @slug    = slug
+    @locales = self.class.available_locales(slug)
+    @alternate_locales = @locales # read by the layout's hreflang links
     @title = t("pages.#{slug}.title", default: slug.titleize)
     @html  = render_markdown(path)
+  end
+
+  # Locales that have their own source file for `slug`. Shared with
+  # SitemapsController so the HTML hreflang/canonical and /sitemap.xml
+  # always agree.
+  def self.available_locales(slug)
+    I18n.available_locales.select { |l| Rails.root.join("db/seeds/pages/#{slug}.#{l}.md").exist? }
   end
 
   private
