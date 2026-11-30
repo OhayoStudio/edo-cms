@@ -67,7 +67,10 @@ class SitemapsController < ApplicationController
       add.call(lastmod: category.updated_at, changefreq: "weekly", priority: 0.6) { |l| category_path(category, locale: l) }
     end
 
-    Tag.not_deleted.select(:id, :slug).find_each do |tag|
+    # A tag with one article is that article's listing again; only tags
+    # that group several are worth a crawl.
+    grouping_tags = Tag.joins(:articles).merge(Article.published).group("tags.id").having("COUNT(*) > 1")
+    Tag.not_deleted.where(id: grouping_tags.select("tags.id")).select(:id, :slug).find_each do |tag|
       add.call(changefreq: "weekly", priority: 0.5) { |l| tag_path(tag, locale: l) }
     end
 

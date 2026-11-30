@@ -34,6 +34,8 @@ class SitemapsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "omits inactive and deleted categories, tags and authors" do
+    tag_with_two_articles(tags(:tag_ruby))
+    tag_with_two_articles(tags(:tag_deleted))
     get "/sitemap.xml"
     locs = Nokogiri::XML(response.body).xpath("//xmlns:url/xmlns:loc").map(&:text)
 
@@ -55,6 +57,19 @@ class SitemapsControllerTest < ActionDispatch::IntegrationTest
     assert_not locs.any? { |l| l.end_with?("/authors/#{authors(:author_john).id}") }, "active author that was deleted"
   end
 
+  test "lists only tags that group more than one published article" do
+    tags(:tag_rails).articles << articles(:article_published_tech)
+    tags(:tag_javascript).articles << [ articles(:article_published_tech), articles(:article_draft_lifestyle) ]
+    tag_with_two_articles(tags(:tag_ruby))
+
+    get "/sitemap.xml"
+    locs = Nokogiri::XML(response.body).xpath("//xmlns:url/xmlns:loc").map(&:text)
+    assert locs.any? { |l| l.end_with?("/tags/#{tags(:tag_ruby).slug}") }
+    assert_not locs.any? { |l| l.end_with?("/tags/#{tags(:tag_rails).slug}") }, "one article"
+    assert_not locs.any? { |l| l.end_with?("/tags/#{tags(:tag_javascript).slug}") }, "one published, one draft"
+    assert_not locs.any? { |l| l.end_with?("/tags/#{tags(:tag_travel).slug}") }, "no articles"
+  end
+
   test "a locale param does not set a cookie on the publicly cached response" do
     get "/sitemap.xml?locale=ja"
     assert_response :success
@@ -69,5 +84,13 @@ class SitemapsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_nil response.headers["Set-Cookie"]
     assert_includes response.headers["Cache-Control"], "public"
+  end
+
+  private
+
+  def tag_with_two_articles(tag)
+    second = articles(:article_review_general)
+    second.update_columns(status: "published", published_at: 1.day.ago)
+    tag.articles = [ articles(:article_published_tech), second ]
   end
 end
