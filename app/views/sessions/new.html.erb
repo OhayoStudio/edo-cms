@@ -1,3 +1,8 @@
+<%# Not under the (:locale) scope: there are no language versions to link. %>
+<% content_for :no_alternates, true %>
+<% content_for :head do %>
+  <meta name="robots" content="noindex">
+<% end %>
 <div class="min-h-screen flex items-center justify-center bg-cream dark:bg-ink">
   <div class="w-full max-w-sm">
     <div class="bg-white dark:bg-ink rounded-lg shadow-lg p-8">

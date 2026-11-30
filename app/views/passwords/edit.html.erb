@@ -1,3 +1,8 @@
+<%# Not under the (:locale) scope: there are no language versions to link. %>
+<% content_for :no_alternates, true %>
+<% content_for :head do %>
+  <meta name="robots" content="noindex">
+<% end %>
 <div class="mx-auto md:w-2/3 w-full">
   <% if alert = flash[:alert] %>
     <p class="py-2 px-3 bg-red-50 mb-5 text-red-500 font-medium rounded-lg inline-block" id="alert"><%= alert %></p>
