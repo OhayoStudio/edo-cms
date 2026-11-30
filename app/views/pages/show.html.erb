@@ -1,9 +1,15 @@
 <% content_for :title, @title %>
+<%# A page with a single source file renders the same text at every
+    locale: no hreflang alternates, and every URL consolidates onto the
+    one real version — matching /sitemap.xml. %>
+<% single_locale = @locales.one? %>
+<% content_for :no_alternates, "1" if single_locale %>
+<% page_url = localized_current_url(single_locale ? @locales.first : I18n.locale) %>
 <% content_for :head do %>
   <% set_meta_tags(
        title:     @title,
-       canonical: url_for(only_path: false),
-       og: { title: "#{@title} | #{site_name}", url: url_for(only_path: false) }
+       canonical: page_url,
+       og: { title: "#{@title} | #{site_name}", url: page_url }
      ) %>
 <% end %>
 

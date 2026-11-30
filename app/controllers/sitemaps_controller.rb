@@ -1,0 +1,74 @@
+# GET /sitemap.xml
+#
+# Rendered on request from the database, so it always exists and never
+# goes stale. (The old sitemap_generator setup wrote a file under
+# public/sitemaps/ only after a story was published, which the
+# non-root container user can't write, and nothing served /sitemap.xml.)
+#
+# Every page is listed once per locale it exists in, and each entry
+# advertises its language versions via xhtml:link hreflang + x-default.
+class SitemapsController < ApplicationController
+  # No session cookie: it would stop CDNs/proxies honouring the public
+  # cache header below.
+  before_action { request.session_options[:skip] = true }
+
+  def show
+    @host    = helpers.site_url
+    @entries = entries
+    expires_in 1.hour, public: true
+    render formats: :xml
+  end
+
+  private
+
+  # Crawlers and XML validators aren't "modern browsers"; never 406 them.
+  # ApplicationController's allow_browser registers an anonymous callback
+  # (so skip_before_action can't name it) that calls this method.
+  def allow_browser(**) = nil
+
+  Entry = Struct.new(:paths, :lastmod, :changefreq, :priority, keyword_init: true)
+
+  def entries
+    list = []
+    add = ->(locales: I18n.available_locales, **opts, &path_for) {
+      list << Entry.new(paths: locales.index_with { |l| path_for.call(l) }, **opts)
+    }
+
+    add.call(changefreq: "daily",   priority: 1.0) { |l| root_path(locale: l) }
+    add.call(changefreq: "monthly", priority: 0.5) { |l| about_path(locale: l) }
+    add.call(changefreq: "monthly", priority: 0.3) { |l| colophon_path(locale: l) }
+    add.call(changefreq: "daily",   priority: 0.7) { |l| articles_path(locale: l) }
+
+    # Markdown pages: only the locales that have their own source file.
+    PagesController::SLUGS.each do |slug|
+      locales = PagesController.available_locales(slug)
+      next if locales.empty?
+      add.call(locales: locales, changefreq: "monthly", priority: 0.3) do |l|
+        public_send("#{slug}_path", locale: l)
+      end
+    end
+
+    Article.published.find_each do |article|
+      add.call(lastmod: article.updated_at, changefreq: "weekly", priority: 0.8) { |l| article_path(article, locale: l) }
+    end
+
+    # Unpublished videos 404 in VideosController#show.
+    Video.joins(:story).where(stories: { is_published: true }).find_each do |video|
+      add.call(lastmod: video.updated_at, changefreq: "monthly", priority: 0.7) { |l| video_path(video, locale: l) }
+    end
+
+    Category.active.not_deleted.find_each do |category|
+      add.call(lastmod: category.updated_at, changefreq: "weekly", priority: 0.6) { |l| category_path(category, locale: l) }
+    end
+
+    Tag.not_deleted.find_each do |tag|
+      add.call(changefreq: "weekly", priority: 0.5) { |l| tag_path(tag, locale: l) }
+    end
+
+    Author.active.find_each do |author|
+      add.call(lastmod: author.updated_at, changefreq: "monthly", priority: 0.5) { |l| author_path(author, locale: l) }
+    end
+
+    list
+  end
+end

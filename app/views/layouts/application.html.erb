@@ -11,9 +11,9 @@
     <%# The not found page has no route of its own to build language versions from. %>
     <% unless content_for?(:no_alternates) %>
       <% I18n.available_locales.each do |loc| %>
-        <link rel="alternate" hreflang="<%= loc %>" href="<%= url_for(locale: loc, only_path: false) %>">
+        <link rel="alternate" hreflang="<%= loc %>" href="<%= localized_current_url(loc) %>">
       <% end %>
-      <link rel="alternate" hreflang="x-default" href="<%= url_for(locale: I18n.default_locale, only_path: false) %>">
+      <link rel="alternate" hreflang="x-default" href="<%= localized_current_url(I18n.default_locale) %>">
     <% end %>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -22,7 +22,7 @@
     <%= csp_meta_tag %>
     <%= cms_theme_style_tag %>
     <%= yield :head %>
-    <link rel="sitemap" type="application/xml" href="/sitemaps/sitemap.xml.gz" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
     <%= tag.link rel: "manifest" , href: pwa_manifest_path(format: :json) %>
     <% if cms_setting.favicon.attached? %>

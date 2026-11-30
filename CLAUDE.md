@@ -40,6 +40,8 @@ See `.env.production.example` for the full list.
 ### Notable patterns
 
 - **Settings cache**: `Setting.instance` is `Rails.cache`-memoized; `after_save`/`after_touch` invalidate
+- **Sitemap**: `SitemapsController` renders `/sitemap.xml` from the database on each request (cached 1 h), with one URL per locale and `xhtml:link rel="alternate" hreflang` + `x-default`. No generate step. Forks add their `Sitemap:` line to `public/robots.txt`.
+- **Canonical / hreflang URLs**: build them with `MetaTagsHelper#localized_current_url`, not `url_for(locale:)` — `pages#show` backs several routes and `url_for` resolves them all to `/terms`.
 
 ### Deployment
 

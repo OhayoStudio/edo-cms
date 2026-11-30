@@ -17,6 +17,21 @@ module MetaTagsHelper
     end
   end
 
+  # Absolute URL of the current page in `locale`, built from the request
+  # path rather than url_for(locale:). Several routes share pages#show
+  # (/terms, /privacy), and url_for picks the first match, so it turned
+  # the privacy page's canonical and hreflang links into /terms. Same
+  # path-based swap as common/_locale_switcher.
+  def localized_current_url(locale = I18n.locale)
+    "#{site_url}/#{locale}#{current_path_without_locale}"
+  end
+
+  def current_path_without_locale
+    locales = I18n.available_locales.map(&:to_s).join("|")
+    path = request.path.sub(%r{\A/(?:#{locales})(?=/|\z)}, "")
+    path == "/" ? "" : path
+  end
+
   def default_meta_description
     cms_setting.meta_description.presence || site_name
   end
