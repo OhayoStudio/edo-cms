@@ -24,6 +24,13 @@ class StoriesController < ApplicationController
 
   # GET /stories/:id
   def show
-    @story = Story.published.find(params[:id]) # drafts and unpublished stories stay private
+    # By slug, as Story#to_param builds the URL. Drafts and unpublished stories stay private.
+    @story = Story.published.find_by!(slug: params[:id])
+
+    respond_to do |format|
+      # A story only wraps an article or a video: the page is theirs.
+      format.html { redirect_to polymorphic_path(@story.storyable), status: :moved_permanently }
+      format.json
+    end
   end
 end

@@ -75,4 +75,9 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     get article_url(id: @draft.slug)
     assert_response :not_found
   end
+
+  test "the index is titled with the Articles nav label" do
+    get articles_url(locale: :ja)
+    assert_select "h1", text: "記事"
+  end
 end

@@ -42,11 +42,20 @@ class Setting < ApplicationRecord
   CACHE_KEY = "setting/instance"
 
   def self.instance
-    Rails.cache.fetch(CACHE_KEY) { first_or_create! }
+    Rails.cache.fetch(instance_cache_key) { first_or_create! }
   end
 
-  after_save  { Rails.cache.delete(CACHE_KEY) }
-  after_touch { Rails.cache.delete(CACHE_KEY) }
+  # The cache (Solid Cache in production) survives deploys, so a plain key
+  # would keep serving a Setting marshaled before a migration added a column
+  # — reading the new attribute then raises MissingAttributeError. Suffixing
+  # a fingerprint of the table's columns makes any schema change start from
+  # a fresh entry (the stale one just expires).
+  def self.instance_cache_key(cols = columns)
+    "#{CACHE_KEY}/#{Digest::MD5.hexdigest(cols.map { |c| "#{c.name}:#{c.sql_type}" }.join(','))}"
+  end
+
+  after_save  { Rails.cache.delete(self.class.instance_cache_key) }
+  after_touch { Rails.cache.delete(self.class.instance_cache_key) }
 
   def theme_color(name)
     theme_colors.presence&.dig(name.to_s).presence || THEME_DEFAULTS[name.to_s]

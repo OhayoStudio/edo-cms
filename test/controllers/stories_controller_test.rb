@@ -50,12 +50,16 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
                  "There should be only one latest story per category"
   end
 
-  test "should show a story by id and assign it" do
-    # Requested as JSON: the controller finds the story by id and assigns it.
-    # (The HTML show template is part of the admin-era chrome that is no longer
-    # wired for the public route, so JSON exercises the controller cleanly.)
-    get story_url(id: @top_story.id, format: :json)
+  test "should show a story by slug and assign it" do
+    # Requested as JSON: the controller finds the story by slug and assigns it.
+    get story_url(@top_story, locale: :en, format: :json)
     assert_response :success
     assert_equal @top_story, assigns(:story), "@story should be assigned correctly"
+  end
+
+  test "the story page sends the reader to its article or video" do
+    get story_url(@top_story, locale: :en)
+    assert_response :moved_permanently
+    assert_match %r{/#{@top_story.storyable_type.downcase.pluralize}/#{@top_story.storyable.to_param}\b}, response.location
   end
 end

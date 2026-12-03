@@ -1,7 +1,7 @@
 <%# Also rendered for /tags/:id and /categories/:id. Each listing names
     itself and declares its own URL, or Google folds the tag pages into
     one another as duplicates. %>
-<% listing_name = @tag&.name || @category&.name || "Stories" %>
+<% listing_name = @tag&.name || @category&.name || t("nav.primary.articles") %>
 <% content_for :title, listing_name %>
 <% content_for :head do %>
   <% set_meta_tags(
@@ -25,7 +25,7 @@
     <p class="py-2 px-3 bg-green-50 mb-5 text-green-500 font-medium rounded-md inline-block" id="notice"><%= notice %></p>
   <% end %>
 
-  <%# ─ Big header: "Stories" wordmark + meta ───────────────────────── %>
+  <%# ─ Big header: the listing name (the Articles nav label, editable in Settings) ─ %>
   <header class="flex items-end justify-between pb-6 md:pb-7 mb-10 md:mb-14 border-b-2 border-ink dark:border-rule">
     <h1 class="font-serif font-medium text-5xl md:text-7xl lg:text-[96px] leading-none tracking-tight m-0 text-ink dark:text-gray-300">
       <%= listing_name %>
