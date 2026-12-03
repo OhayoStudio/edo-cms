@@ -50,12 +50,48 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
                  "There should be only one latest story per category"
   end
 
-  test "should show a story by id and assign it" do
-    # Requested as JSON: the controller finds the story by id and assigns it.
-    # (The HTML show template is part of the admin-era chrome that is no longer
-    # wired for the public route, so JSON exercises the controller cleanly.)
-    get story_url(id: @top_story.id, format: :json)
+  test "should show a story by slug and assign it" do
+    # Requested as JSON: the controller finds the story by slug and assigns it.
+    get story_url(@top_story, locale: :en, format: :json)
     assert_response :success
     assert_equal @top_story, assigns(:story), "@story should be assigned correctly"
+  end
+
+  test "the story page sends the reader to its video" do
+    get story_url(@top_story, locale: :en)
+    assert_redirected_to video_url(@top_story.storyable, locale: :en)
+    assert_response :moved_permanently
+  end
+
+  test "the story page sends the reader to its article, in the URL's language" do
+    story = stories(:story_for_article_published_tech)
+    get story_url(story, locale: :ja)
+    assert_redirected_to article_url(story.storyable, locale: :ja)
+    assert_response :moved_permanently
+  end
+
+  test "without a locale in the URL the redirect is not permanent" do
+    get "/stories/#{@top_story.slug}"
+    assert_response :found
+  end
+
+  test "a draft, an archived article's or an orphaned story is not found" do
+    get story_url(stories(:story_for_article_draft_lifestyle), locale: :en)
+    assert_response :not_found
+
+    get story_url(stories(:story_for_archived_article_as_top), locale: :en)
+    assert_response :not_found
+
+    orphan = stories(:story_for_article_published_tech)
+    orphan.update_columns(storyable_id: 0)
+    get story_url(orphan, locale: :en, format: :json)
+    assert_response :not_found
+  end
+
+  test "deleting an article deletes its story" do
+    article = articles(:article_published_tech)
+    assert_difference -> { Story.count }, -1 do
+      article.destroy!
+    end
   end
 end

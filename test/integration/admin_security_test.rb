@@ -131,12 +131,11 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
 
   # ── Public pages ──
 
-  # By id: StoriesController#show finds stories by id (Story#to_param is the slug).
   test "an unpublished story is not public, a published one is" do
-    get story_url(id: stories(:story_for_article_draft_lifestyle).id, locale: :en, format: :json)
+    get story_url(stories(:story_for_article_draft_lifestyle), locale: :en, format: :json)
     assert_response :not_found
 
-    get story_url(id: stories(:story_for_article_published_tech).id, locale: :en, format: :json)
+    get story_url(stories(:story_for_article_published_tech), locale: :en, format: :json)
     assert_response :success
   end
 end

@@ -17,7 +17,7 @@ class Article < ApplicationRecord
   belongs_to :author
   belongs_to :category
   has_and_belongs_to_many :tags
-  has_one :story, as: :storyable
+  has_one :story, as: :storyable, dependent: :destroy
 
   # Enums
   enum :status, %i[draft review published archived]

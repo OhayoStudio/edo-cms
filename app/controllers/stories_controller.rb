@@ -24,6 +24,19 @@ class StoriesController < ApplicationController
 
   # GET /stories/:id
   def show
-    @story = Story.published.find(params[:id]) # drafts and unpublished stories stay private
+    # By slug, as Story#to_param builds the URL. Drafts and unpublished stories stay private.
+    @story = Story.published.find_by!(slug: params[:id])
+    # A story left behind by a deleted record, or wrapping an article taken off
+    # the site (archived, back to draft), is not public either.
+    storyable = @story.storyable
+    raise ActiveRecord::RecordNotFound if storyable.nil? || (storyable.is_a?(Article) && !storyable.published?)
+
+    respond_to do |format|
+      # A story only wraps an article or a video: the page is theirs. Permanent
+      # only when the URL names its locale; otherwise the target's locale comes
+      # from a cookie or Accept-Language and must not be cached as permanent.
+      format.html { redirect_to polymorphic_path(storyable), status: params[:locale].present? ? :moved_permanently : :found }
+      format.json
+    end
   end
 end
