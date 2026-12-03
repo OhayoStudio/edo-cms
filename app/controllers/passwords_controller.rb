@@ -1,6 +1,8 @@
 class PasswordsController < ApplicationController
   include Authentication
   allow_unauthenticated_access
+  # Reset emails are requested without signing in: throttle abuse and address probing.
+  rate_limit to: 5, within: 1.hour, only: :create, with: -> { redirect_to new_password_url, alert: "Try again later." }
   before_action :set_user_by_token, only: %i[ edit update ]
 
   def new
@@ -18,10 +20,17 @@ class PasswordsController < ApplicationController
   end
 
   def update
-    if @user.update(params.permit(:password, :password_confirmation))
+    password = params[:password].to_s
+    if password.blank? || password.length < User::PASSWORD_MIN_LENGTH
+      # has_secure_password ignores a blank password on update: without this check an
+      # empty form would "succeed" and leave the old password (and this link) working.
+      redirect_to edit_password_path(params[:token]), alert: "Use at least #{User::PASSWORD_MIN_LENGTH} characters."
+    elsif @user.update(params.permit(:password, :password_confirmation))
+      # A reset is often a response to a leak: sign out everywhere.
+      @user.sessions.destroy_all
       redirect_to new_session_path, notice: "Password has been reset."
     else
-      redirect_to edit_password_path(params[:token]), alert: "Passwords did not match."
+      redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence
     end
   end
 
