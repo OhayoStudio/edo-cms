@@ -57,9 +57,41 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal @top_story, assigns(:story), "@story should be assigned correctly"
   end
 
-  test "the story page sends the reader to its article or video" do
+  test "the story page sends the reader to its video" do
     get story_url(@top_story, locale: :en)
+    assert_redirected_to video_url(@top_story.storyable, locale: :en)
     assert_response :moved_permanently
-    assert_match %r{/#{@top_story.storyable_type.downcase.pluralize}/#{@top_story.storyable.to_param}\b}, response.location
+  end
+
+  test "the story page sends the reader to its article, in the URL's language" do
+    story = stories(:story_for_article_published_tech)
+    get story_url(story, locale: :ja)
+    assert_redirected_to article_url(story.storyable, locale: :ja)
+    assert_response :moved_permanently
+  end
+
+  test "without a locale in the URL the redirect is not permanent" do
+    get "/stories/#{@top_story.slug}"
+    assert_response :found
+  end
+
+  test "a draft, an archived article's or an orphaned story is not found" do
+    get story_url(stories(:story_for_article_draft_lifestyle), locale: :en)
+    assert_response :not_found
+
+    get story_url(stories(:story_for_archived_article_as_top), locale: :en)
+    assert_response :not_found
+
+    orphan = stories(:story_for_article_published_tech)
+    orphan.update_columns(storyable_id: 0)
+    get story_url(orphan, locale: :en, format: :json)
+    assert_response :not_found
+  end
+
+  test "deleting an article deletes its story" do
+    article = articles(:article_published_tech)
+    assert_difference -> { Story.count }, -1 do
+      article.destroy!
+    end
   end
 end

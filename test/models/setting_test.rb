@@ -32,4 +32,10 @@ class SettingTest < ActiveSupport::TestCase
     Setting.first.update!(tagline: "changed")
     assert_not Rails.cache.exist?(Setting.instance_cache_key)
   end
+
+  test "touching invalidates the cached instance" do
+    Setting.instance
+    Setting.first.touch
+    assert_not Rails.cache.exist?(Setting.instance_cache_key)
+  end
 end

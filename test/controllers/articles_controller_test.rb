@@ -79,5 +79,13 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
   test "the index is titled with the Articles nav label" do
     get articles_url(locale: :ja)
     assert_select "h1", text: "記事"
+    assert_select "title", /\| 記事\z/
+  end
+
+  test "the index title follows a Settings override of the nav label" do
+    Setting.instance.update!(translation_overrides: { "en" => { "nav.primary.articles" => "Journal" } })
+    get articles_url(locale: :en)
+    assert_select "h1", text: "Journal"
+    assert_select "title", /\| Journal\z/
   end
 end
