@@ -1,6 +1,6 @@
 # EDO CMS
 
-> **Why is this public?** This repo powers [OhayoStudio](https://github.com/OhayoStudio)'s brand sites — pokeibo, ohayostudio, and any future ones. It's open so others can use it as a reference or starting point, and so the upstream/fork relationship between our own sites stays inspectable. We **don't** accept external pull requests (see [CONTRIBUTING.md](CONTRIBUTING.md)); bug reports as issues are welcome.
+> **Why is this public?** This repo powers [OhayoStudio](https://github.com/OhayoStudio)'s brand sites. It's open so others can use it as a reference or starting point, and so the upstream/fork relationship between our own sites stays inspectable. We **don't** accept external pull requests (see [CONTRIBUTING.md](CONTRIBUTING.md)); bug reports as issues are welcome.
 
 A Rails 8 content publishing template designed to be **forked into branded sites**. Articles, videos, authors, categories, tags — with a polymorphic `Story` wrapper that drives a magazine-style homepage. Brand-agnostic: identity (name, palette, fonts, logos, nav, copy) is driven by a single `Setting` model and editable from `/admin/settings`. Infrastructure stays in `.env`.
 

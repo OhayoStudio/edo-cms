@@ -9,7 +9,7 @@ class Setting < ApplicationRecord
   store_accessor :theme_colors,
     :primary, :primary_dark, :secondary, :accent, :background, :text_primary, :text
 
-  # "Pokeibo" calm-morning palette — sage / ink / peach / cream / rule.
+  # Default calm-morning palette — sage / ink / peach / cream / rule.
   # Editors can override any of these via Settings → Theme colors.
   THEME_DEFAULTS = {
     "primary"      => "#6e8c75",   # sage-deep — headings, CTAs
