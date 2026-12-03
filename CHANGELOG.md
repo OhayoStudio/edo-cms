@@ -4,6 +4,15 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — small fixes from the forks
+
+Ported from pokeibo (#147) and uchi-energy-cms (#227, #259).
+
+- **Fix**: `Setting.instance` is cached under a key that includes a fingerprint of the `settings` columns. The production cache survives deploys, so after a migration added a Setting column the old cached record raised `MissingAttributeError` until the cache was cleared by hand.
+- **Fix**: `/stories/:id` answered 404 for every story (its links use the slug, the controller looked up the id), and the HTML page behind it was leftover scaffold that crashed. Stories are found by slug; the HTML page redirects to the story's article or video (301 when the URL names its locale, 302 otherwise); JSON is unchanged. A story whose article was deleted or taken off the site answers 404, and deleting an article or video now deletes its story (`dependent: :destroy`). `stories/show.html.erb` and `stories/_story.html.erb` are removed.
+- **Articles index**: titled with the Articles nav label (`nav.primary.articles`, editable in Settings → Translations) instead of a hard-coded "Stories".
+- **Sentry**: errors that code reports and carries on from (`Rails.error.report`, e.g. in jobs) reach Sentry too (`config.rails.register_error_subscriber`).
+
 ## 2026-12 — admin login and upload hardening
 
 Ported from uchi-energy-cms (#327, #328 and its June session hardening), without two-factor authentication. Needs `db:migrate` (`sessions.last_active_at`).

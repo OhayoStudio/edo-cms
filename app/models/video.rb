@@ -7,7 +7,7 @@ class Video < ApplicationRecord
       attachable.variant :thumb, resize_to_limit: [ 600, 400 ]
       attachable.variant :og,    resize_to_limit: [ 1200, 630 ], format: :webp
     end
-    has_one :story, as: :storyable
+    has_one :story, as: :storyable, dependent: :destroy
 
     YOUTUBE_ID_RE = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
 
