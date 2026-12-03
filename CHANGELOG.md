@@ -4,9 +4,7 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
-## 2026-12 — small fixes from the forks
-
-Ported from pokeibo (#147) and uchi-energy-cms (#227, #259).
+## 2026-12 — settings cache, story URLs, articles title, Sentry
 
 - **Fix**: `Setting.instance` is cached under a key that includes a fingerprint of the `settings` columns. The production cache survives deploys, so after a migration added a Setting column the old cached record raised `MissingAttributeError` until the cache was cleared by hand.
 - **Fix**: `/stories/:id` answered 404 for every story (its links use the slug, the controller looked up the id), and the HTML page behind it was leftover scaffold that crashed. Stories are found by slug; the HTML page redirects to the story's article or video (301 when the URL names its locale, 302 otherwise); JSON is unchanged. A story whose article was deleted or taken off the site answers 404, and deleting an article or video now deletes its story (`dependent: :destroy`). `stories/show.html.erb` and `stories/_story.html.erb` are removed.
@@ -15,7 +13,7 @@ Ported from pokeibo (#147) and uchi-energy-cms (#227, #259).
 
 ## 2026-12 — admin login and upload hardening
 
-Ported from uchi-energy-cms (#327, #328 and its June session hardening), without two-factor authentication. Needs `db:migrate` (`sessions.last_active_at`).
+Needs `db:migrate` (`sessions.last_active_at`). Two-factor authentication is not part of this change.
 
 - **Security**: Active Storage's direct-upload endpoint was open to anyone (a visitor could store a file and link to it under the site's domain). It now needs a signed-in session (`config/initializers/active_storage_admin_only.rb`); without one it answers 401.
 - **Security**: `/stories/:id` showed unpublished stories to anyone; it now serves published ones only.
@@ -26,13 +24,9 @@ Ported from uchi-energy-cms (#327, #328 and its June session hardening), without
 
 ## 2026-11 — article reading time
 
-Ported from uchi-energy-cms (#269).
-
 - **Fix**: creating an article with the "Reading time" field empty failed with "Reading time is not a number", though the field says it is calculated on save. `Article#calculate_reading_time` now runs `before_validation` instead of `before_save`.
 
 ## 2026-11 — admin error handling, not found page, story video
-
-Ported from uchi-energy-cms (#252, #257, #258, #260, #261, #262, #263).
 
 - **Fix**: a failed admin save with a new upload (article, video, author, settings) crashed with "Cannot get a signed_id for a new record" instead of showing the errors. New helper `stored_attachment?`.
 - **Admin**: the file picked before a failed save is kept and sent back by reference (`Admin::BaseController#keep_uploads`, `admin/shared/_kept_upload`), so it doesn't have to be picked again.
