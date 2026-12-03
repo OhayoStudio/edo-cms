@@ -4,6 +4,17 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — admin login and upload hardening
+
+Ported from uchi-energy-cms (#327, #328 and its June session hardening), without two-factor authentication. Needs `db:migrate` (`sessions.last_active_at`).
+
+- **Security**: Active Storage's direct-upload endpoint was open to anyone (a visitor could store a file and link to it under the site's domain). It now needs a signed-in session (`config/initializers/active_storage_admin_only.rb`); without one it answers 401.
+- **Security**: `/stories/:id` showed unpublished stories to anyone; it now serves published ones only.
+- **Sessions**: they expire after a day idle and a week at most (`Session::IDLE_TIMEOUT`, `ABSOLUTE_TIMEOUT`); before, they never did. Existing sessions older than a week end at the first request after deploy. The websocket follows the same rule.
+- **Login**: the Rails session is renewed at login (session fixation) and cleared at logout; a per-account rate limit joins the per-IP one; a login lands on the admin (or the admin page that asked for it) instead of the homepage.
+- **Password reset**: a blank or short (< 12 characters) password is refused (it used to report success and keep the old one); a reset signs out every session; reset requests are limited to 5 an hour.
+- **Mail**: the sender is `MAILER_FROM`, else the contact email from Settings, instead of `from@example.com`.
+
 ## 2026-11 — article reading time
 
 Ported from uchi-energy-cms (#269).

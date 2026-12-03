@@ -24,6 +24,6 @@ class StoriesController < ApplicationController
 
   # GET /stories/:id
   def show
-    @story = Story.find(params[:id])
+    @story = Story.published.find(params[:id]) # drafts and unpublished stories stay private
   end
 end
