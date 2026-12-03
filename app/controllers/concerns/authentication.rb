@@ -25,15 +25,13 @@ module Authentication
       Current.session ||= find_session_by_cookie
     end
 
-    # An expired session (Session#expired?) is ended here, so its cookie stops working.
+    # An expired session (Session#expired?) is ended here; a dead cookie is dropped.
     def find_session_by_cookie
       return unless cookies.signed[:session_id]
 
       session = Session.find_by(id: cookies.signed[:session_id])
-      return unless session
-
-      if session.expired?
-        session.destroy
+      if session.nil? || session.expired?
+        session&.destroy
         cookies.delete(:session_id)
         return nil
       end
@@ -71,7 +69,8 @@ module Authentication
       reset_rails_session_keeping_return_to
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip, last_active_at: Time.current).tap do |session|
         Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+        # The cookie lasts no longer than the session can.
+        cookies.signed[:session_id] = { value: session.id, httponly: true, same_site: :lax, expires: Session::ABSOLUTE_TIMEOUT }
       end
     end
 

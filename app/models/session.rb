@@ -1,6 +1,8 @@
 class Session < ApplicationRecord
   belongs_to :user
 
+  before_create { self.last_active_at ||= Time.current }
+
   # A session expires after IDLE_TIMEOUT without activity (sliding), or once it
   # reaches ABSOLUTE_TIMEOUT regardless of activity (caps a stolen cookie's life).
   # Sessions only open the admin, so they're short: a day idle, a week at most.

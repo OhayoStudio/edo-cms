@@ -21,7 +21,7 @@ class PasswordsController < ApplicationController
 
   def update
     password = params[:password].to_s
-    if password.length < User::PASSWORD_MIN_LENGTH
+    if password.blank? || password.length < User::PASSWORD_MIN_LENGTH
       # has_secure_password ignores a blank password on update: without this check an
       # empty form would "succeed" and leave the old password (and this link) working.
       redirect_to edit_password_path(params[:token]), alert: "Use at least #{User::PASSWORD_MIN_LENGTH} characters."
@@ -30,7 +30,7 @@ class PasswordsController < ApplicationController
       @user.sessions.destroy_all
       redirect_to new_session_path, notice: "Password has been reset."
     else
-      redirect_to edit_password_path(params[:token]), alert: "Passwords did not match."
+      redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence
     end
   end
 

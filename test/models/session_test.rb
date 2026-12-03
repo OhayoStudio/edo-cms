@@ -19,13 +19,19 @@ class SessionTest < ActiveSupport::TestCase
     assert s.expired?
   end
 
+  test "a session created without an activity time gets one" do
+    assert_not_nil @user.sessions.create!.last_active_at
+  end
+
   test "touch_last_active! refreshes a stale window but is throttled when fresh" do
     s = @user.sessions.create!(last_active_at: 2.hours.ago)
     s.touch_last_active!
     assert_operator s.reload.last_active_at, :>, 1.minute.ago
 
-    recent = s.last_active_at
-    s.touch_last_active! # within throttle window — no write
-    assert_equal recent.to_i, s.reload.last_active_at.to_i
+    recent = s.reload.last_active_at
+    travel 30.minutes do
+      s.touch_last_active! # within throttle window — no write
+    end
+    assert_equal recent, s.reload.last_active_at
   end
 end
