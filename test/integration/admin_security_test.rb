@@ -9,6 +9,12 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
 
   # ── Sessions ──
 
+  test "a failed login is announced" do
+    post session_url, params: { email_address: @user.email_address, password: "wrong" }
+    follow_redirect!
+    assert_select "[role=alert]"
+  end
+
   test "a login lands on the admin" do
     sign_in
     assert_match %r{/admin(\?|\z)}, response.location
@@ -38,7 +44,9 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
 
   test "signing out ends the session and the Rails session" do
     sign_in
+    before = session.id
     delete session_url
+    assert_not_equal before, session.id
     assert_equal 0, @user.sessions.count
     get admin_root_url
     assert_match %r{/session/new\b}, response.location
@@ -55,7 +63,9 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
   test "the session cookie expires with the session" do
     sign_in
     set_cookie = Array(response.headers["Set-Cookie"]).join("\n")
-    assert_match(/session_id=[^\n]*expires=/i, set_cookie)
+    expires = set_cookie[/session_id=[^\n]*?expires=([^;\n]+)/i, 1]
+    assert expires, "the session cookie has an expiry"
+    assert_in_delta Session::ABSOLUTE_TIMEOUT.from_now.to_i, Time.httpdate(expires).to_i, 60
   end
 
   test "a page left by a form post is not remembered for after the login" do
@@ -95,6 +105,39 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
     token = @user.password_reset_token
     patch password_url(token), params: { password: " " * 12, password_confirmation: " " * 12 }
     assert @user.reload.authenticate("password")
+  end
+
+  test "a password sent as a hash is refused, not taken as no change" do
+    sign_in
+    token = @user.password_reset_token
+    patch password_url(token), params: { password: { x: "a-new-long-password" }, password_confirmation: "a-new-long-password" }
+    assert_match %r{/passwords/[^/]+/edit\b}, response.location
+    assert @user.reload.authenticate("password")
+    assert_equal 1, @user.sessions.count, "no one is signed out"
+  end
+
+  test "a password whose confirmation is missing or not a string is refused" do
+    token = @user.password_reset_token
+    [ { password: "a-new-long-password" },
+      { password: "a-new-long-password", password_confirmation: { x: "y" } } ].each do |params|
+      patch password_url(token), params: params
+      assert_match %r{/passwords/[^/]+/edit\b}, response.location
+      assert_equal "Passwords did not match.", flash[:alert]
+      assert @user.reload.authenticate("password")
+    end
+  end
+
+  test "a password that is not a string is refused, not a crash" do
+    token = @user.password_reset_token
+    patch password_url(token), params: { password: 123456789012, password_confirmation: 123456789012 }, as: :json
+    assert_match %r{/passwords/[^/]+/edit\b}, response.location
+    assert @user.reload.authenticate("password")
+  end
+
+  test "a password reset ends on the login page with a notice" do
+    patch password_url(@user.password_reset_token), params: { password: "a-new-long-password", password_confirmation: "a-new-long-password" }
+    follow_redirect!
+    assert_select "[role=status]", text: "Password has been reset."
   end
 
   test "resetting the password signs out every session" do
@@ -137,5 +180,30 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
 
     get story_url(stories(:story_for_article_published_tech), locale: :en, format: :json)
     assert_response :success
+  end
+
+  test "an author's page does not show their email, status or role" do
+    author = authors(:author_jane)
+    get author_url(author, locale: :en)
+    assert_response :success
+    assert_no_match author.email, response.body
+    assert_no_match(/Status:|Role:|Deleted at:/, response.body)
+
+    get author_url(author, locale: :en, format: :json)
+    assert_response :success
+    json = response.parsed_body
+    assert_equal author.first_name, json["first_name"]
+    %w[email status role deleted_at].each { |key| assert_not json.key?(key), "#{key} is not public" }
+    assert json.key?("avatar")
+    assert_nil json["avatar"]
+  end
+
+  test "a deleted author's page is not found" do
+    author = authors(:author_jane)
+    author.update_column(:deleted_at, Time.current)
+    get author_url(author, locale: :en)
+    assert_response :not_found
+    get author_url(author, locale: :en, format: :json)
+    assert_response :not_found
   end
 end

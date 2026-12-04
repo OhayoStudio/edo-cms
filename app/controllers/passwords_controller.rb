@@ -20,17 +20,19 @@ class PasswordsController < ApplicationController
   end
 
   def update
-    password = params[:password].to_s
-    if password.blank? || password.length < User::PASSWORD_MIN_LENGTH
+    # Both must be plain strings: a hash or a missing confirmation would let
+    # update skip the change or the confirmation check.
+    password, confirmation = params[:password], params[:password_confirmation]
+    if !password.is_a?(String) || password.blank? || password.length < User::PASSWORD_MIN_LENGTH
       # has_secure_password ignores a blank password on update: without this check an
       # empty form would "succeed" and leave the old password (and this link) working.
       redirect_to edit_password_path(params[:token]), alert: "Use at least #{User::PASSWORD_MIN_LENGTH} characters."
-    elsif @user.update(params.permit(:password, :password_confirmation))
+    elsif confirmation.is_a?(String) && @user.update(password: password, password_confirmation: confirmation)
       # A reset is often a response to a leak: sign out everywhere.
       @user.sessions.destroy_all
       redirect_to new_session_path, notice: "Password has been reset."
     else
-      redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence
+      redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence.presence || "Passwords did not match."
     end
   end
 
