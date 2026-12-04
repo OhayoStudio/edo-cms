@@ -1,0 +1,60 @@
+# 公開サイトの文言（トップ・About・奥付・記事・ビデオ）。
+# 記事・カテゴリー・タグなど編集者が書いた内容はその言語のまま。
+# それ以外の画面の文言は表示言語に合わせます。
+ja:
+  site:
+    # 言語ごとのタグラインとメタディスクリプション。テンプレートでは空。
+    # 管理画面 → 設定 → 翻訳 で入力した値が、全言語共通の
+    # 「タグライン」「メタディスクリプション」欄より優先されます。
+    tagline: ""
+    meta_description: ""
+    home:
+      recent: 新着
+      all: すべて
+      videos_eyebrow: 上映中
+      videos_title: 気に入った映像を集めました。
+      all_videos: すべてのビデオ
+      by_category: カテゴリー別
+    about:
+      json_ld_name: "%{site}について"
+      newsletter_eyebrow: メールでお知らせ
+      newsletter_pitch: 新しい記事を公開したときだけ、メールを1通お送りします。
+      email_label: メールアドレスを入力
+      notify_me: 通知を受け取る
+      otherwise: そのほか
+      email: メール
+      latest: 最新の記事
+      archive: アーカイブ
+    colophon:
+      updated: "%{date} 更新"
+      feed_eyebrow: フィードで購読
+      feed_title: お好きなフィードリーダーで読めます。
+      feed_body: 記事もビデオもすべて。トラッキングなし、メール登録も不要です。
+      feed_cta: フィードリーダーに追加
+      end: 奥付ここまで
+    articles:
+      archive: アーカイブ
+      count:
+        one: "%{count}件"
+        other: "%{count}件"
+      none: 記事が見つかりませんでした。
+      search: 検索
+      search_placeholder: 記事を検索
+      search_go: 検索
+      related: こちらもおすすめ
+      related_count:
+        one: "%{count}件"
+        other: "%{count}件"
+    videos:
+      title: おすすめのビデオ
+      heading_aside: おすすめ
+      eyebrow: 上映室
+      count:
+        one: "%{count}本"
+        other: "%{count}本"
+      previous: これまでのビデオ
+      archive: アーカイブ
+      archive_count:
+        one: "%{count}本"
+        other: "%{count}本"
+      none: ビデオはまだありません。

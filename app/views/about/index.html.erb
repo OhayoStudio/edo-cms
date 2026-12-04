@@ -1,13 +1,13 @@
 <% content_for :head do %>
   <% set_meta_tags(
-       title:     "About",
+       title:     t("nav.primary.about"),
        canonical: about_url,
-       og: { title: "About | #{site_name}", url: about_url }
+       og: { title: "#{t("nav.primary.about")} | #{site_name}", url: about_url }
      ) %>
   <%= render "shared/json_ld", schema: {
         "@context"  => "https://schema.org",
         "@type"     => "WebPage",
-        "name"      => "About #{site_name}",
+        "name"      => t("site.about.json_ld_name", site: site_name),
         "url"       => about_url,
         "isPartOf"  => { "@id" => "#{site_url}/#website" },
         "publisher" => schema_publisher
@@ -15,14 +15,14 @@
 <% end %>
 
 <%# ─── HERO BAND: tagline ─────────────────────────────────────── %>
-<% if cms_setting.tagline.present? %>
+<% if site_tagline.present? %>
   <section class="max-w-[1280px] mx-auto px-5 md:px-16 lg:px-20 pt-14 md:pt-24 pb-10 md:pb-14 lora">
     <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-sage-deep mb-7 md:mb-9">
-      About
+      <%= t("nav.primary.about") %>
     </div>
 
     <p class="font-serif italic font-normal text-[34px] sm:text-[48px] md:text-[68px] lg:text-[80px] leading-[1.06] tracking-[-0.02em] text-ink m-0 max-w-[1080px] text-balance">
-      <%= cms_setting.tagline %>
+      <%= site_tagline %>
     </p>
   </section>
 
@@ -46,18 +46,18 @@
     <aside class="lg:sticky lg:top-8">
       <% if show_newsletter %>
         <div class="border border-rule p-7">
-          <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-sage-deep mb-3.5">By post</div>
+          <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-sage-deep mb-3.5"><%= t("site.about.newsletter_eyebrow") %></div>
           <h3 class="font-serif font-medium text-[22px] leading-[1.2] tracking-[-0.01em] text-ink m-0 mb-3 text-balance">
-            One letter, when something new goes up.
+            <%= t("site.about.newsletter_pitch") %>
           </h3>
 
           <form action="<%= cms_setting.newsletter_form_action %>" method="post" class="flex flex-col">
-            <label for="newsletter-email" class="sr-only">Enter your email</label>
+            <label for="newsletter-email" class="sr-only"><%= t("site.about.email_label") %></label>
             <input type="email" name="email" id="newsletter-email"
                    placeholder="your@email.com"
                    required
                    class="px-3 py-2.5 border border-rule bg-transparent font-serif text-sm text-ink placeholder:text-[#A67B5B] placeholder:italic focus:outline-none focus:border-[#A67B5B]">
-            <input type="submit" value="Notify me"
+            <input type="submit" value="<%= t("site.about.notify_me") %>"
                    data-umami-event="newsletter_signup"
                    class="-mt-px py-3 px-3.5 bg-sage-deep text-cream-soft border border-sage-deep font-mono text-[11px] uppercase tracking-[0.16em] cursor-pointer hover:bg-ink-soft transition-colors">
           </form>
@@ -66,9 +66,9 @@
 
       <% if show_contact %>
         <div class="<%= 'mt-7 pt-7 border-t border-rule' if show_newsletter %>">
-          <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-sage-deep mb-3.5">Otherwise</div>
+          <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-sage-deep mb-3.5"><%= t("site.about.otherwise") %></div>
           <% [
-            [ "Email", cms_setting.contact_email, "mailto:#{cms_setting.contact_email}" ],
+            [ t("site.about.email"), cms_setting.contact_email, "mailto:#{cms_setting.contact_email}" ],
             [ "RSS",   feed_path, feed_path ]
           ].each_with_index do |(label, value, href), i| %>
             <a href="<%= href %>" class="flex justify-between py-2.5 font-mono text-[11px] <%= 'border-t border-rule' if i > 0 %> hover:text-sage-deep transition-colors group">
@@ -90,10 +90,10 @@
 
       <div class="flex items-baseline justify-between mb-9 pb-[18px] border-b-2 border-ink dark:border-ink-soft">
         <h2 class="font-serif font-medium text-2xl md:text-[30px] tracking-[-0.015em] text-ink dark:text-peach m-0">
-          Latest stories
+          <%= t("site.about.latest") %>
         </h2>
         <%= link_to articles_path, class: "font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-sage-deep dark:text-peach hover:underline" do %>
-          The archive →
+          <%= t("site.about.archive") %> →
         <% end %>
       </div>
 
@@ -108,7 +108,7 @@
                 <span></span>
               <% end %>
               <% if article.published_at %>
-                <span class="text-gray-500 dark:text-gray-400"><%= article.published_at.strftime("%d %b %Y") %></span>
+                <span class="text-gray-500 dark:text-gray-400"><%= l(article.published_at.to_date, format: :short_month) %></span>
               <% end %>
             </div>
 

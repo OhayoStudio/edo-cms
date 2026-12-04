@@ -25,7 +25,7 @@
         ] } %>
 <% end %>
 
-<h1 class="sr-only"><%= site_name %><%= " — #{cms_setting.tagline}" if cms_setting.tagline.present? %></h1>
+<h1 class="sr-only"><%= site_name %><%= " — #{site_tagline}" if site_tagline.present? %></h1>
 
 <div id="stories" class="dark:text-gray-300">
 
@@ -38,9 +38,9 @@
   <section id="recent_stories" class="container mx-auto px-5 md:px-20 pt-10 md:pt-24">
     <header class="flex items-baseline justify-between mb-6 md:mb-12 pb-3 md:pb-4 border-b border-peach/40">
       <h2 class="lora font-medium text-[22px] md:text-[32px] tracking-tight text-[var(--color-text)] dark:text-gray-200 m-0">
-        Recently published
+        <%= t("site.home.recent") %>
       </h2>
-      <%= link_to "All →".html_safe,
+      <%= link_to "#{t("site.home.all")} →",
             articles_path,
             class: "text-[9px] md:text-[11px] tracking-[0.16em] uppercase font-mono text-[var(--color-primary)] dark:text-peach hover:underline" %>
     </header>
@@ -78,13 +78,13 @@
         <header class="flex items-baseline justify-between mb-6 md:mb-14">
           <div>
             <div class="text-[9px] md:text-[11px] tracking-[0.18em] uppercase font-mono text-peach mb-2 md:mb-3">
-              Now showing
+              <%= t("site.home.videos_eyebrow") %>
             </div>
             <h2 class="lora font-medium text-[26px] md:text-5xl leading-none tracking-tight text-balance m-0">
-              Motion pictures, things we liked.
+              <%= t("site.home.videos_title") %>
             </h2>
           </div>
-          <%= link_to "All videos →",
+          <%= link_to "#{t("site.home.all_videos")} →",
                 videos_path,
                 class: "hidden md:inline-block text-[11px] tracking-[0.18em] uppercase font-mono text-peach hover:underline shrink-0 ml-6" %>
         </header>
@@ -92,7 +92,7 @@
         <%= render VideosComponent.new(videos: @videos) %>
 
         <div class="md:hidden mt-6 text-right">
-          <%= link_to "All videos →",
+          <%= link_to "#{t("site.home.all_videos")} →",
                 videos_path,
                 class: "text-[9px] tracking-[0.18em] uppercase font-mono text-peach hover:underline" %>
         </div>
@@ -105,9 +105,9 @@
     <section id="latest_stories_by_category" class="container mx-auto px-5 md:px-20 pt-10 md:pt-24 pb-12 md:pb-20">
       <header class="flex items-baseline justify-between mb-6 md:mb-12 pb-3 md:pb-4 border-b border-peach/40">
         <h2 class="lora font-medium text-[22px] md:text-[32px] tracking-tight text-[var(--color-text)] dark:text-gray-200 m-0">
-          Across the rooms
+          <%= t("site.home.by_category") %>
         </h2>
-        <%= link_to "All →".html_safe,
+        <%= link_to "#{t("site.home.all")} →",
               articles_path,
               class: "text-[9px] md:text-[11px] tracking-[0.16em] uppercase font-mono text-[var(--color-primary)] dark:text-peach hover:underline" %>
       </header>

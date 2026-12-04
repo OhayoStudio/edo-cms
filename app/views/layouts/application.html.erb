@@ -126,8 +126,8 @@
                     class: "h-12 w-12 rounded object-cover mb-1" %>
             <% end %>
             <p class="font-serif text-sage-deep dark:text-gray-300 tracking-wide"><%= site_name %></p>
-            <% if cms_setting.tagline.present? %>
-              <p class="text-sm text-gray-500 dark:text-gray-300 italic"><%= cms_setting.tagline %></p>
+            <% if site_tagline.present? %>
+              <p class="text-sm text-gray-500 dark:text-gray-300 italic"><%= site_tagline %></p>
             <% end %>
             <p class="text-sm text-gray-500 dark:text-gray-300"><%= t("nav.footer.copyright", year: Time.current.year, site: site_name) %></p>
           </div>

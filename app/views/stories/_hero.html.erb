@@ -26,7 +26,7 @@
           <% end %>
           <% if s.respond_to?(:published_at) && s.published_at %>
             <span class="opacity-60">·</span>
-            <span><%= s.published_at.strftime("%b %-d, %Y") %></span>
+            <span><%= l(s.published_at.to_date, format: :eyebrow) %></span>
           <% end %>
           <% if s.respond_to?(:reading_time) && s.reading_time.present? %>
             <span class="opacity-60">·</span>
@@ -66,7 +66,7 @@
             <span class="w-1 h-1 rounded-full bg-peach"></span>
           <% end %>
           <% if s.respond_to?(:published_at) && s.published_at %>
-            <span><%= s.published_at.strftime("%B %-d, %Y") %></span>
+            <span><%= l(s.published_at.to_date, format: :long_day) %></span>
           <% end %>
           <% if s.respond_to?(:reading_time) && s.reading_time.present? %>
             <span class="w-1 h-1 rounded-full bg-peach"></span>

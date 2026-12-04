@@ -15,7 +15,7 @@
   <div class="min-w-0">
     <%# Date eyebrow %>
     <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-gray-500 dark:text-gray-400 mb-2.5">
-      <%= article.published_at.strftime("%b %-d, %Y") if article.published_at %>
+      <%= l(article.published_at.to_date, format: :eyebrow) if article.published_at %>
     </div>
 
     <%# Serif title %>

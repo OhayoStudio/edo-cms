@@ -34,7 +34,7 @@
             category_path(article.category.slug),
             class: "hover:underline" %>
       <span class="w-1 h-1 rounded-full bg-sage-deep/50 dark:bg-rule/50"></span>
-      <span><%= article.published_at.strftime("%b %-d, %Y") if article.published_at %></span>
+      <span><%= l(article.published_at.to_date, format: :eyebrow) if article.published_at %></span>
       <% if article.respond_to?(:catalogue_number) && article.catalogue_number %>
         <span class="w-1 h-1 rounded-full bg-sage-deep/50 dark:bg-rule/50"></span>
         <span>No. <%= article.catalogue_number.to_s.rjust(3, "0") %></span>
@@ -64,7 +64,7 @@
   <%# ─── 4. Tags ─────────────────────────────────────────────────── %>
   <% if article.tags.any? %>
     <div class="max-w-[720px] mx-auto px-6 md:px-8 pb-12">
-      <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-sage-deep dark:text-rule mb-2.5">Tags</div>
+      <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-sage-deep dark:text-rule mb-2.5"><%= t("nav.primary.tags") %></div>
       <div class="flex flex-wrap items-baseline">
         <% article.tags.each_with_index do |tag, j| %>
           <%= link_to tag.name, tag_path(tag.slug),

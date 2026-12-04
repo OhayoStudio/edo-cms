@@ -35,6 +35,8 @@ class Setting < ApplicationRecord
     nav.primary.about
     nav.primary.colophon
     nav.footer.rss
+    site.tagline
+    site.meta_description
     banner.message
     banner.cta
   ].freeze

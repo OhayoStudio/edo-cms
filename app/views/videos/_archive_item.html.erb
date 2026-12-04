@@ -16,7 +16,7 @@
       <span></span>
     <% end %>
     <% if video.respond_to?(:story) && video.story.respond_to?(:published_at) && video.story.published_at %>
-      <span class="text-gray-500"><%= video.story.published_at.strftime("%d %b %Y") %></span>
+      <span class="text-gray-500"><%= l(video.story.published_at.to_date, format: :short_month) %></span>
     <% end %>
   </div>
 

@@ -199,6 +199,7 @@ en:
       section_translations: "Translations"
       tagline_ph: "Short one-liner shown beside the site name"
       meta_description_ph: "Default site meta description for SEO / social previews"
+      site_text_per_language_hint: "The tagline and description apply to every language. To write a different one per language, use site.tagline and site.meta_description under Translations below; those win for their language."
       theme_lede: "Drive the CSS custom properties used across the site. Leave empty to fall back to defaults."
       nav_lede: "One key per line. Labels and URLs come from the registry below, so they stay translated and locale-prefixed automatically."
       available_keys: "Available keys:"
