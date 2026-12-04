@@ -68,6 +68,8 @@ Everything brand-specific lives in `/admin/settings` — no code edits needed to
 
 All of these are Active Storage attachments. Layout, meta-tags, and PWA manifest source from them dynamically with `public/` fallbacks for fresh installs.
 
+The fallback icons are built from `public/icon.svg`: edit it, then run `bin/icons` (needs `librsvg` and ImageMagick) to rebuild `icon.png`, `icon-maskable.png`, `icon-apple-touch.png` and `icon.ico`. `/favicon.ico` is answered by `FaviconsController` (the uploaded favicon, else `public/icon.ico`), so don't add a `public/favicon.ico`: it would be served instead and hide the uploaded one.
+
 ### Theme colors
 
 7 editable slots → injected as `--cms-*` CSS variables → Tailwind's `@theme` block cascades them into every named utility:

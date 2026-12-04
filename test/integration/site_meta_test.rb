@@ -72,6 +72,9 @@ class SiteMetaTest < ActionDispatch::IntegrationTest
   # the block, then put the template's blank ones back.
   def with_locale_defaults(**values)
     yaml = I18n.backend.backends.last
+    # Load config/locales first. When this is the first test to touch I18n,
+    # the lazy load would otherwise run after the store and overwrite it.
+    yaml.available_locales
     yaml.store_translations(:en, site: values)
     yield
   ensure
