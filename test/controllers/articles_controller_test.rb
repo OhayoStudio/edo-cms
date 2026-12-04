@@ -88,4 +88,103 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Journal"
     assert_select "title", /\| Journal\z/
   end
+
+  # ── Article language ──
+
+  def create_article(language:, slug:, title: "An article in some language")
+    Article.create!(title: title, slug: slug, language: language, content: "<p>Body</p>",
+                    author: @article.author, category: @article.category, status: :published, published_at: 1.hour.ago)
+  end
+
+  test "index lists the reader's language plus bilingual articles" do
+    en = @article # language en (the default)
+    ja = create_article(language: "ja", slug: "ja-only-article", title: "日本語だけの記事です")
+    both = create_article(language: "ja_en", slug: "bilingual-article", title: "両方の言語 · Both")
+
+    get articles_url(locale: :en)
+    assert_includes assigns(:articles), en
+    assert_not_includes assigns(:articles), ja
+    assert_includes assigns(:articles), both
+
+    get articles_url(locale: :ja)
+    assert_includes assigns(:articles), ja
+    assert_not_includes assigns(:articles), en
+    assert_includes assigns(:articles), both
+
+    get category_url(en.category, locale: :ja)
+    assert_not_includes assigns(:articles), en
+    assert_not_includes both.related_articles(locale: :en), ja
+    assert_includes both.related_articles(locale: :ja), ja
+
+    # The homepage stories and the RSS feed follow the same rule (Story.readable_in).
+    [ ja, both ].each { |a| Story.find_or_create_by!(storyable: a) { |s| s.slug = a.slug; s.is_published = true; s.published_at = a.published_at } }
+    assert_not_includes Story.readable_in(:en).where(storyable_type: "Article").pluck(:storyable_id), ja.id
+    assert_includes Story.readable_in(:ja).where(storyable_type: "Article").pluck(:storyable_id), ja.id
+  end
+
+  test "an article still opens from either locale" do
+    ja = create_article(language: "ja", slug: "ja-opens-anywhere", title: "どちらからでも開けます")
+    get article_url(ja, locale: :en)
+    assert_response :success
+    get article_url(ja, locale: :ja)
+    assert_response :success
+  end
+
+  test "the RSS feed lists the reader's language, keeps video stories, and says its language" do
+    ja = create_article(language: "ja", slug: "ja-only-feed", title: "フィードの記事です")
+    Story.create!(storyable: ja, slug: ja.slug, is_published: true, published_at: ja.published_at)
+    video_story = stories(:story_for_video_intro_rails)
+
+    get feed_url(locale: :en)
+    assert_includes response.body, "<language>en</language>"
+    assert_not_includes response.body, ja.slug
+    assert_includes Story.readable_in(:en), video_story
+
+    get feed_url(locale: :ja)
+    assert_includes response.body, "<language>ja</language>"
+    assert_includes response.body, ja.slug
+    assert_includes Story.readable_in(:ja), video_story
+  end
+
+  test "a tag page links only the language versions that list something" do
+    tag = tags(:tag_ruby)
+    tag.articles = [ @article ] # English
+    get tag_url(tag, locale: :en)
+    assert_select "link[rel=alternate][hreflang]", count: 0
+
+    @article.update!(language: "ja_en")
+    get tag_url(tag, locale: :en)
+    assert_select "link[rel=alternate][hreflang=ja]", count: 1
+  end
+
+  # The language tag and canonical URL follow the article's own language, not
+  # the locale of the page it is served under (both serve the same body).
+  def json_ld_article
+    JSON.parse(css_select("script[type='application/ld+json']").map(&:text).find { |t| t.include?("NewsArticle") })
+  end
+
+  test "an English article is tagged en and canonical under /en, from either locale" do
+    get article_url(@article, locale: :ja)
+    assert_response :success
+    assert_equal "en", json_ld_article["inLanguage"]
+    assert_select "link[rel=canonical][href=?]", article_url(@article, locale: :en)
+    assert_select "meta[property='og:url'][content=?]", article_url(@article, locale: :en)
+    assert_select "meta[property='og:locale'][content=?]", "en_US"
+    assert_select "link[rel=alternate][hreflang]", count: 0
+  end
+
+  test "a Japanese article is canonical under /ja" do
+    @article.update!(language: "ja")
+    get article_url(@article, locale: :en)
+    assert_equal "ja", json_ld_article["inLanguage"]
+    assert_select "link[rel=canonical][href=?]", article_url(@article, locale: :ja)
+    assert_select "meta[property='og:locale'][content=?]", "ja_JP"
+  end
+
+  test "a Japanese article with an English version lists both languages, Japanese first" do
+    @article.update!(language: "ja_en")
+    get article_url(@article, locale: :en)
+    assert_equal %w[ja en], json_ld_article["inLanguage"]
+    assert_select "link[rel=canonical][href=?]", article_url(@article, locale: :ja)
+  end
 end

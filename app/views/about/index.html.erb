@@ -84,7 +84,7 @@
 
 <%# ─── LATEST STORIES FOOTER ───────────────────────────────────── %>
 <% if defined?(@recent_articles) && @recent_articles.present? %>
-  <% recent_total = Article.published.count rescue nil %>
+  <% recent_total = Article.published.readable_in(I18n.locale).count rescue nil %>
   <section class="bg-cream-soft dark:bg-ink border-t border-rule dark:border-ink-soft lora">
     <div class="max-w-[1280px] mx-auto px-5 md:px-16 lg:px-20 pt-14 md:pt-16 pb-16 md:pb-20">
 

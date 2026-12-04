@@ -1,6 +1,6 @@
 class FeedsController < ApplicationController
   def index
-    @stories = Story.published.recent.with_slug
+    @stories = Story.published.readable_in(I18n.locale).recent.with_slug
                     .includes(:storyable)
                     .limit(50)
 

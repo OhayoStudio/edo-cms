@@ -15,4 +15,15 @@ class Admin::ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "li", text: "Content can't be blank"
   end
+
+  test "the form offers the article's language and saves it" do
+    sign_in
+    article = articles(:article_published_tech)
+    get edit_admin_article_path(article)
+    assert_select "select[name='article[language]'] option", count: Article::LANGUAGES.size
+    assert_select "select[name='article[language]'] option[selected][value=en]"
+
+    patch admin_article_path(article), params: { article: { language: "ja_en" } }
+    assert_equal "ja_en", article.reload.language
+  end
 end

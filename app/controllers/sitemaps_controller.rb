@@ -54,8 +54,13 @@ class SitemapsController < ApplicationController
     end
 
     # Only the columns the URLs and lastmod need.
-    Article.published.select(:id, :slug, :updated_at).find_each do |article|
-      add.call(lastmod: article.updated_at, changefreq: "weekly", priority: 0.8) { |l| article_path(article, locale: l) }
+    # An article is written in one language and every locale serves the
+    # same body, so only the URL in its own language is listed (it is the
+    # page's canonical; see articles/show).
+    Article.published.select(:id, :slug, :language, :updated_at).find_each do |article|
+      add.call(locales: [ article.primary_locale ], lastmod: article.updated_at, changefreq: "weekly", priority: 0.8) do |l|
+        article_path(article, locale: l)
+      end
     end
 
     # Unpublished videos 404 in VideosController#show.
@@ -68,10 +73,16 @@ class SitemapsController < ApplicationController
     end
 
     # A tag with one article is that article's listing again; only tags
-    # that group several are worth a crawl.
-    grouping_tags = Tag.joins(:articles).merge(Article.published).group("tags.id").having("COUNT(*) > 1")
-    Tag.not_deleted.where(id: grouping_tags.select("tags.id")).select(:id, :slug).find_each do |tag|
-      add.call(changefreq: "weekly", priority: 0.5) { |l| tag_path(tag, locale: l) }
+    # that group several are worth a crawl. Counted per locale, since a tag
+    # page lists only the articles its reader can read (Article.readable_in).
+    tag_locales = Hash.new { |h, k| h[k] = [] }
+    I18n.available_locales.each do |l|
+      Tag.joins(:articles).merge(Article.published.readable_in(l))
+         .group("tags.id").having("COUNT(*) > 1").pluck("tags.id")
+         .each { |id| tag_locales[id] << l }
+    end
+    Tag.not_deleted.where(id: tag_locales.keys).select(:id, :slug).find_each do |tag|
+      add.call(locales: tag_locales[tag.id], changefreq: "weekly", priority: 0.5) { |l| tag_path(tag, locale: l) }
     end
 
     Author.active.not_deleted.select(:id, :updated_at).find_each do |author|

@@ -126,6 +126,8 @@ en:
       select_category: "— Select category —"
       reading_time: "Reading time (min)"
       auto_calc: "Auto-calculated on save"
+      language: "Article language"
+      language_hint: "The language the body is written in. Search engines read it, the page in that language becomes the canonical one, and readers of the other language don't see it in listings (bilingual articles show in both)."
       meta_keywords_placeholder: "comma, separated, tags"
       meta_keywords_hint: "Comma-separated — will be created as Tags automatically"
       drop_image: "Drop an image here or use the file picker below"
@@ -149,6 +151,10 @@ en:
         share_png: "Share PNG"
         share_mp4: "Share MP4"
         not_configured: "Set INSTAGRAM_ACCESS_TOKEN + INSTAGRAM_USER_ID to enable sharing"
+    article_language:
+      en: "English"
+      ja: "Japanese"
+      ja_en: "Japanese, then English"
     article_status:
       draft: "Draft"
       review: "In review"

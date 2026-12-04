@@ -186,7 +186,7 @@ class Admin::ArticlesController < Admin::BaseController
       :meta_description, :meta_keywords,
       :featured, :featured_image,
       :author_id, :category_id,
-      :reading_time, :status, :slug, :published_at
+      :reading_time, :status, :slug, :published_at, :language
     )
   end
 

@@ -22,7 +22,16 @@ class Article < ApplicationRecord
   # Enums
   enum :status, %i[draft review published archived]
 
+  # The language(s) the body is written in, primary first. Every locale serves
+  # the same body, so the page in the primary language is the canonical one.
+  LANGUAGES = {
+    "en"    => %w[en],
+    "ja"    => %w[ja],
+    "ja_en" => %w[ja en]
+  }.freeze
+
   # Validations
+  validates :language, inclusion: { in: LANGUAGES.keys }
   validates :title, presence: true, length: { minimum: 5, maximum: 200 }
   validates :slug, presence: true, uniqueness: true
   validates :meta_description, length: { maximum: 160 }
@@ -46,17 +55,28 @@ class Article < ApplicationRecord
   # Scopes
   scope :published, -> { where.not(published_at: nil).where(status: :published) }
   scope :featured, -> { where(featured: true) }
+  # Articles a reader of `locale` can read: written in it, or bilingual (ja_en).
+  scope :readable_in, ->(locale) { where(language: LANGUAGES.select { |_, locales| locales.include?(locale.to_s) }.keys) }
 
-  def related_articles(limit = 3)
-    Article.published
+  def content_locales
+    LANGUAGES.fetch(language, [ I18n.default_locale.to_s ])
+  end
+
+  def primary_locale
+    content_locales.first.to_sym
+  end
+
+  # Related articles a reader of `locale` can read (see readable_in).
+  def related_articles(limit = 3, locale: I18n.locale)
+    Article.published.readable_in(locale)
            .where(category_id: category_id)
            .where.not(id: id)
            .order(published_at: :desc)
            .limit(limit)
   end
 
-  def tag_related_articles(limit = 3)
-    Article.published
+  def tag_related_articles(limit = 3, locale: I18n.locale)
+    Article.published.readable_in(locale)
            .joins(:tags)
            .where(tags: { id: tags.pluck(:id) })
            .where.not(id: id)

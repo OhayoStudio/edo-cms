@@ -7,7 +7,7 @@ class CategoriesController < ApplicationController
   # GET /categories/:id
   def show
     @category = Category.friendly.find(params[:id])
-    @articles = @category.articles.published.page(params[:page])
+    @articles = @category.articles.published.readable_in(I18n.locale).page(params[:page])
     @categories = Category.all
     render "articles/index"
   end

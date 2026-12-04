@@ -4,6 +4,15 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — article language
+
+Needs `db:migrate` (`articles.language`, default `"en"`). After migrating, set the language of any non-English article in the admin.
+
+- **Articles have a language**: `en`, `ja`, or `ja_en` (a Japanese body followed by an English version), chosen in the admin form (`Article::LANGUAGES`).
+- **Canonical and metadata**: every locale serves the same body, so an article's canonical URL is the page in its own (primary) language. JSON-LD `inLanguage` and `og:locale` follow the article instead of a hard-coded `"en"`, and article pages drop the per-locale hreflang alternates. The sitemap lists each article once, under its canonical URL.
+- **Listings follow the reader**: `Article.readable_in(locale)` and `Story.readable_in(locale)` keep the articles written in the reader's language plus bilingual ones. Used by the articles index and search, category and tag pages, the homepage stories (including the latest per category), the RSS feed (whose `<language>` now matches), related articles, About and the category counts. An article still opens from either locale.
+- **Tag pages**: listed in the sitemap, and given hreflang alternates, only in the locales where they group readable articles.
+
 ## 2026-12 — faster first load
 
 - **Editor off public pages**: the Lexxy editor (`lexxy.js` + Active Storage JS, ~335 KB gzipped) was modulepreloaded on every page. It now loads through a new `admin` entry point (`app/javascript/admin.js`, `javascript_importmap_tags "admin"` in the admin layout); public pages render the saved HTML without it.
