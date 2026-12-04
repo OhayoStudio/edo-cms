@@ -49,6 +49,9 @@ Rails.application.routes.draw do
   # Built on request from the database; see SitemapsController.
   get "sitemap.xml" => "sitemaps#show", as: :sitemap, defaults: { format: :xml }
 
+  # The uploaded favicon, or the placeholder; see FaviconsController.
+  get "favicon.ico" => "favicons#show", as: :favicon, format: false
+
   # Public routes are scoped under an optional locale segment. The
   # `(:locale)` parens make it optional so legacy unscoped URLs keep
   # working — they resolve via the default_locale. Add new locales by

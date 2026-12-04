@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Rebuild the placeholder icon files in public/ from public/icon.svg.
+# Run it after editing the SVG. Needs rsvg-convert (brew install librsvg)
+# and ImageMagick 7 (brew install imagemagick).
+#
+#   icon.png              512px, rounded corners: browser tab, manifest
+#   icon-maskable.png     512px, full square: manifest "maskable" icon
+#   icon-apple-touch.png  180px, full square: iOS home screen
+#   icon.ico              16px + 32px: answer to /favicon.ico (FaviconsController)
+#
+# iOS and Android cut their own shape out of the icon, so those two
+# files fill the whole square instead of carrying the SVG's rounded corners.
+set -euo pipefail
+cd "$(dirname "$0")/../public"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+sed 's/ rx="[0-9]*"//' icon.svg > "$tmp/square.svg"
+if grep -q ' rx=' "$tmp/square.svg" || cmp -s icon.svg "$tmp/square.svg"; then
+  echo "bin/icons: could not strip the rounded corners (rx=) from icon.svg" >&2
+  exit 1
+fi
+
+render() { rsvg-convert -w "$2" -h "$2" "$1" -o "$3"; }
+
+render icon.svg 512 icon.png
+render "$tmp/square.svg" 512 "$tmp/maskable.png"
+render "$tmp/square.svg" 180 "$tmp/apple.png"
+magick "$tmp/maskable.png" -alpha off icon-maskable.png
+magick "$tmp/apple.png" -alpha off icon-apple-touch.png
+render icon.svg 16 "$tmp/16.png"
+render icon.svg 32 "$tmp/32.png"
+magick "$tmp/16.png" "$tmp/32.png" icon.ico
+
+echo "Rebuilt icon.png, icon-maskable.png, icon-apple-touch.png, icon.ico"
