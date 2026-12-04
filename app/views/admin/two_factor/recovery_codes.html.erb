@@ -1,0 +1,49 @@
+<%# Shown once. Turbo keeps no copy for the Back button (turbo-cache-control),
+    the response is no-store, and the download is built in the page from a blob
+    URL that's revoked right away: a data: URL would stay, codes included, in
+    the browser's download history. %>
+<% content_for :title, t("admin.two_factor.title") %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+
+<div class="max-w-2xl">
+  <h1 class="text-2xl font-serif text-sage-deep dark:text-peach mb-1"><%= t("admin.two_factor.codes_title") %></h1>
+  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6"><%= t("admin.two_factor.codes_lede") %></p>
+
+  <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-6 mb-6">
+    <p class="text-sm text-amber-800 dark:text-amber-200 mb-4"><%= t("admin.two_factor.codes_warning") %></p>
+    <ul class="grid grid-cols-2 gap-2 font-mono text-sm select-all">
+      <% @recovery_codes.each do |code| %>
+        <li><code data-recovery-code class="block bg-white dark:bg-ink rounded px-3 py-2 border border-amber-200 dark:border-amber-700 text-ink dark:text-gray-200 tracking-wide"><%= code %></code></li>
+      <% end %>
+    </ul>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-4">
+    <button type="button" id="download-recovery-codes"
+            data-file-heading="<%= t("admin.two_factor.codes_file_heading", site: site_name, date: Date.current.iso8601) %>"
+            data-file-name="recovery-codes-<%= Date.current.iso8601 %>.txt"
+            class="px-4 py-2 rounded border border-sage-deep text-sage-deep dark:text-peach dark:border-peach hover:bg-sage-deep hover:text-white text-sm cursor-pointer transition-colors">
+      <%= t("admin.two_factor.codes_download") %>
+    </button>
+    <%= link_to t("admin.two_factor.codes_done"), admin_two_factor_path,
+        class: "px-4 py-2 rounded bg-sage-deep hover:bg-ink-soft text-white text-sm transition-colors" %>
+  </div>
+</div>
+
+<script>
+  document.getElementById("download-recovery-codes").addEventListener("click", function (event) {
+    var button = event.currentTarget;
+    var codes = Array.prototype.map.call(document.querySelectorAll("[data-recovery-code]"), function (el) {
+      return el.textContent.trim();
+    });
+    var text = button.dataset.fileHeading + "\n\n" + codes.join("\n") + "\n";
+    var url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = button.dataset.fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  });
+</script>

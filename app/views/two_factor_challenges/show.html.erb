@@ -1,0 +1,48 @@
+<%# Not under the (:locale) scope: there are no language versions to link. %>
+<% content_for :no_alternates, true %>
+<% content_for :head do %>
+  <meta name="robots" content="noindex">
+<% end %>
+<div class="min-h-screen flex items-center justify-center bg-cream dark:bg-ink">
+  <div class="w-full max-w-sm">
+    <div class="bg-white dark:bg-ink rounded-lg shadow-lg p-8">
+      <h1 class="font-serif text-2xl text-sage-deep dark:text-peach mb-2 text-center">
+        <%= site_name %> — Admin
+      </h1>
+      <p id="code_hint" class="text-sm text-gray-500 dark:text-gray-400 mb-6 text-center">
+        Enter the 6-digit code from your authenticator app, or one of your recovery codes.
+      </p>
+
+      <% if alert = flash[:alert] %>
+        <p class="mb-4 py-2 px-3 bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-300
+                  text-sm rounded border border-red-200 dark:border-red-700" role="alert">
+          <%= alert %>
+        </p>
+      <% end %>
+
+      <%# Not a Turbo submit, like the sign-in form: success crosses into the admin layout. %>
+      <%= form_with url: two_factor_challenge_url, data: { turbo: false }, class: "space-y-4" do |form| %>
+        <div>
+          <%= form.label :code, "Code", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+          <%= form.text_field :code,
+              required: true, autofocus: true, autocomplete: "one-time-code",
+              autocapitalize: "off", spellcheck: false, placeholder: "123 456",
+              "aria-describedby": "code_hint",
+              class: "block w-full rounded border border-gray-300 dark:border-gray-600 px-3 py-2 text-lg
+                      text-center tracking-[0.3em] bg-white dark:bg-ink-soft text-gray-900 dark:text-gray-100
+                      focus:outline-sage-deep dark:focus:outline-peach" %>
+        </div>
+
+        <div class="pt-2">
+          <%= form.submit "Verify",
+              class: "w-full rounded px-4 py-2.5 bg-sage-deep hover:bg-ink-soft text-white
+                      text-sm font-medium cursor-pointer transition-colors" %>
+        </div>
+      <% end %>
+
+      <p class="mt-5 text-xs text-center">
+        <%= link_to "Back to sign in", new_session_path, class: "text-sage-deep dark:text-peach hover:underline" %>
+      </p>
+    </div>
+  </div>
+</div>

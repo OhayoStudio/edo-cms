@@ -41,6 +41,7 @@ See `.env.production.example` for the full list.
 
 - **Settings cache**: `Setting.instance` is `Rails.cache`-memoized; `after_save`/`after_touch` invalidate
 - **Sitemap**: `SitemapsController` renders `/sitemap.xml` from the database on each request (cached 1 h), with one URL per locale and `xhtml:link rel="alternate" hreflang` + `x-default`. No generate step. Forks add their `Sitemap:` line to `public/robots.txt`.
+- **Two-factor sign-in**: optional per admin (Admin → Two-factor). `Session#usable?` is the one rule for the admin, uploads and Action Cable. The TOTP secret is encrypted, so production needs Active Record encryption keys in the credentials (`bin/rails db:encryption:init`). Locked out: `bin/rails users:disable_two_factor EMAIL=…`.
 - **Canonical / hreflang URLs**: build them with `MetaTagsHelper#localized_current_url`, not `url_for(locale:)` — `pages#show` backs several routes and `url_for` resolves them all to `/terms`.
 
 ### Deployment

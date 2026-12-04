@@ -1,0 +1,55 @@
+<% content_for :title, t("admin.two_factor.title") %>
+
+<div class="max-w-2xl">
+  <h1 class="text-2xl font-serif text-sage-deep dark:text-peach mb-1"><%= t("admin.two_factor.title") %></h1>
+  <p class="text-sm text-gray-500 dark:text-gray-400 mb-6"><%= t("admin.two_factor.lede") %></p>
+
+  <% if @user.otp_enabled? %>
+    <div class="bg-white dark:bg-ink-soft rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <p class="text-green-700 dark:text-green-300 font-medium mb-1"><%= t("admin.two_factor.on") %></p>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">
+        <%= t("admin.two_factor.on_lede", count: @user.otp_recovery_codes.size) %>
+      </p>
+
+      <h2 class="text-sm font-semibold text-ink dark:text-gray-200 mb-2"><%= t("admin.two_factor.new_codes_title") %></h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3"><%= t("admin.two_factor.new_codes_lede") %></p>
+      <%= form_with url: recovery_codes_admin_two_factor_path, method: :post, data: { turbo: false }, class: "flex flex-wrap items-end gap-3 mb-8" do |form| %>
+        <%= render "admin/two_factor/password_and_code", form: form, prefix: "new_codes" %>
+        <%= form.submit t("admin.two_factor.new_codes_submit"), class: "px-4 py-2 rounded bg-sage-deep hover:bg-ink-soft text-white text-sm cursor-pointer transition-colors" %>
+      <% end %>
+
+      <h2 class="text-sm font-semibold text-ink dark:text-gray-200 mb-2"><%= t("admin.two_factor.off_title") %></h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3"><%= t("admin.two_factor.off_lede") %></p>
+      <%= form_with url: admin_two_factor_path, method: :delete, class: "flex flex-wrap items-end gap-3" do |form| %>
+        <%= render "admin/two_factor/password_and_code", form: form, prefix: "turn_off" %>
+        <%= form.submit t("admin.two_factor.off_submit"), class: "px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white text-sm cursor-pointer transition-colors" %>
+      <% end %>
+    </div>
+  <% elsif !User.two_factor_available? %>
+    <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 rounded-lg p-6 text-sm text-amber-800 dark:text-amber-200" role="status">
+      <%= t("admin.two_factor.unavailable_html") %>
+    </div>
+  <% else %>
+    <%# The page shows the secret: Turbo keeps no copy for the Back button. %>
+    <% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+    <div class="bg-white dark:bg-ink-soft rounded-lg border border-gray-200 dark:border-gray-700 p-6">
+      <h2 class="text-sm font-semibold text-ink dark:text-gray-200 mb-3"><%= t("admin.two_factor.step1") %></h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-4"><%= t("admin.two_factor.step1_lede") %></p>
+
+      <div class="flex flex-wrap items-start gap-6 mb-6">
+        <div class="bg-white p-3 rounded border border-gray-200 w-44 h-44" role="img" aria-label="<%= t("admin.two_factor.qr_label") %>"><%= @qr_svg %></div>
+        <div class="text-sm">
+          <p class="text-gray-500 dark:text-gray-400 mb-1"><%= t("admin.two_factor.manual_key") %></p>
+          <code class="block bg-gray-100 dark:bg-ink rounded px-3 py-2 text-xs break-all select-all font-mono text-ink dark:text-gray-200"><%= @pending_secret %></code>
+        </div>
+      </div>
+
+      <h2 class="text-sm font-semibold text-ink dark:text-gray-200 mb-2"><%= t("admin.two_factor.step2") %></h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3"><%= t("admin.two_factor.step2_lede") %></p>
+      <%= form_with url: admin_two_factor_path, method: :post, data: { turbo: false }, class: "flex flex-wrap items-end gap-3" do |form| %>
+        <%= render "admin/two_factor/password_and_code", form: form, prefix: "turn_on" %>
+        <%= form.submit t("admin.two_factor.on_submit"), class: "px-4 py-2 rounded bg-sage-deep hover:bg-ink-soft text-white text-sm cursor-pointer transition-colors" %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

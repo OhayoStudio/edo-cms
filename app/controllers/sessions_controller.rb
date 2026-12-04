@@ -12,8 +12,17 @@ class SessionsController < ApplicationController
 
   def create
     if user = User.authenticate_by(params.permit(:email_address, :password))
-      start_new_session_for user
-      redirect_to after_authentication_url
+      if user.otp_enabled?
+        # Password OK; hold the session until the second factor checks out
+        # (TwoFactorChallengesController). A fresh Rails session first, so
+        # nothing set before the login carries over.
+        reset_rails_session_keeping_return_to
+        session[:pending_2fa] = { "user_id" => user.id, "token" => user.start_otp_challenge! }
+        redirect_to two_factor_challenge_path
+      else
+        start_new_session_for user
+        redirect_to after_authentication_url
+      end
     else
       redirect_to new_session_path, alert: "Try another email address or password."
     end

@@ -10,6 +10,7 @@ Rails.application.routes.draw do
   end
 
   resource :session
+  resource :two_factor_challenge, only: %i[show create] # second step of a login with two-factor on
   resources :passwords, param: :token
 
   namespace :admin do
@@ -40,6 +41,9 @@ Rails.application.routes.draw do
     resource :colophon, only: %i[edit update]
     resource :about, only: %i[edit update]
     resource :setting, only: %i[edit update]
+    resource :two_factor, only: %i[show create destroy], controller: "two_factor" do
+      post :recovery_codes
+    end
   end
 
   # Built on request from the database; see SitemapsController.

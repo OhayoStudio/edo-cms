@@ -4,6 +4,15 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — optional two-factor sign-in
+
+Needs `db:migrate` (two-factor columns on `users`, `sessions.two_factor_verified_at`) and `bundle install` (`rotp`, `rqrcode`). Nothing changes for an admin who doesn't turn it on.
+
+- **Per admin, opt-in**: Admin → Two-factor shows a QR code for an authenticator app; confirming with a code and the password turns it on and shows 10 one-time recovery codes once (with a text-file download). From then on, sign-in asks for a code (or a recovery code) after the password.
+- **Hard to bypass**: the secret being set up stays in the browser's encrypted Rails session until it's confirmed, so a stolen session can't plant one on the account. The second step's state lives on the server (a digest of the browser's token, 5 minutes, 5 wrong codes), so an old cookie can't replay or reset it; each try takes one of the 5 attempts atomically before the code is checked, so parallel requests get no extra tries; each code works once; the step is rate-limited per IP and per account. Codes are filtered from the logs. Making new recovery codes or turning it off needs the password and a code. Turning it on signs out the account's other sessions, and `Session#usable?` refuses any session made without the second factor, for the admin, direct uploads and Action Cable alike. A password reset leaves two-factor on.
+- **Encryption keys**: the TOTP secret is encrypted with Active Record encryption. Run `bin/rails db:encryption:init` and add the keys to the credentials before deploying; until then the setup page says so instead of failing. Development and test use throwaway keys.
+- **Locked out** (no phone, no recovery codes): `bin/rails users:disable_two_factor EMAIL=someone@example.com` turns it off and signs the account out.
+
 ## 2026-12 — public site in the reader's language
 
 - **Japanese pages read in Japanese**: the homepage, About, Colophon, article list and pages, related articles and videos had their labels hard-coded in English ("The archive", "Search articles", "Recently published", counts, the newsletter box, the feed callout…). They now come from `config/locales/views/site.{en,ja}.yml`; page titles reuse the nav labels (`nav.primary.*`), so they match the menu and follow its overrides. English copy is unchanged.
