@@ -160,6 +160,14 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_not @user.reload.otp_enabled?
   end
 
+  test "confirming without a setup page in this session asks to scan the new code" do
+    sign_in_with_password
+    post admin_two_factor_path, params: { password: "password", code: "123456" }
+    assert_redirect_path admin_two_factor_path
+    assert_equal I18n.t("admin.two_factor.flash.setup_expired"), flash[:alert]
+    assert_not @user.reload.otp_enabled?
+  end
+
   test "turning it on needs the password and a code, then shows the recovery codes once" do
     sign_in_with_password
     other_session = @user.sessions.create!
@@ -303,5 +311,12 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_empty @user.sessions
   ensure
     ENV.delete("EMAIL")
+  end
+
+  test "two-factor codes are filtered from the logs, other *_code params are not" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    filtered = filter.filter("code" => "123456", "region_code" => "tokyo")
+    assert_equal "[FILTERED]", filtered["code"]
+    assert_equal "tokyo", filtered["region_code"]
   end
 end

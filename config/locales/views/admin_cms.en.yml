@@ -49,6 +49,7 @@ en:
         already_on: "Two-factor sign-in is already on."
         wrong_password_still_off: "Wrong password. Two-factor sign-in is still off."
         code_mismatch: "That code didn't match. Check the app and try again."
+        setup_expired: "This setup page was opened in another session. Scan the new QR code below and enter a code from it."
         wrong_password_or_code_codes_unchanged: "Wrong password or code. Your recovery codes are unchanged."
         wrong_password_or_code_still_on: "Wrong password or code. Two-factor sign-in is still on."
         turned_off: "Two-factor sign-in is off."

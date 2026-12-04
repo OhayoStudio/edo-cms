@@ -34,12 +34,18 @@ class TwoFactorChallengesController < ApplicationController
     end
 
     if @pending_user.verify_second_factor(params[:code])
-      @pending_user.clear_otp_challenge!(token)
       session.delete(:pending_2fa)
-      start_new_session_for @pending_user, two_factor: true
-      redirect_to after_authentication_url
+      # Only the request that closes this login's challenge gets a session: not
+      # a second one carrying another valid code, nor one still checking its
+      # code while a password reset closed the challenge.
+      if @pending_user.clear_otp_challenge!(token)
+        start_new_session_for @pending_user, two_factor: true
+        redirect_to after_authentication_url
+      else
+        redirect_to new_session_path, alert: "Sign in again."
+      end
     elsif !@pending_user.reload.otp_challenge_open?(token)
-      @pending_user.clear_otp_challenge!(token)
+      # Spent: it stays closed (no clear, which could cut short a parallel try).
       session.delete(:pending_2fa)
       redirect_to new_session_path, alert: "Too many wrong codes. Sign in again."
     else
