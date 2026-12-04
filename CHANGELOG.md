@@ -9,7 +9,7 @@ This project doesn't use tagged releases — `main` is the canonical state. Entr
 - **Privacy**: the public author page (`/authors/:id` and `.json`) showed the author's email, status, role and `deleted_at`. They are removed; a deleted author answers 404. The JSON no longer crashes for an author without an avatar.
 - **Fix**: `config/deploy.yml` rendered an unset `MAILER_FROM` as nil, which Kamal rejects ("should be a string"); it is now always a quoted string.
 - **Password reset**: the new password and its confirmation must both be plain strings. A password sent as a hash used to report success without changing anything, and a missing confirmation skipped the match check. Reset links use `APPLICATION_HOST` over https instead of `example.com`.
-- **Login page**: shows notices ("Password has been reset."); errors are announced (`role="alert"`).
+- **Login and password pages**: the login page shows notices ("Password has been reset."); errors are announced (`role="alert"`).
 
 ## 2026-12 — settings cache, story URLs, articles title, Sentry
 
