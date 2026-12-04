@@ -22,6 +22,16 @@
     </div>
 
     <div>
+      <%= f.label :slug, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.text_field :slug, placeholder: "slow-travel-diary",
+          aria: { describedby: "tag_slug_hint", invalid: tag.errors[:slug].any? },
+          class: "block w-full rounded border px-3 py-2 text-sm font-mono bg-white dark:bg-ink-soft
+                  text-gray-900 dark:text-gray-100
+                  #{tag.errors[:slug].any? ? 'border-red-400 focus:outline-red-500' : 'border-gray-300 dark:border-gray-600 focus:outline-sage-deep'}" %>
+      <p id="tag_slug_hint" class="mt-1 text-xs text-gray-500 dark:text-gray-400"><%= t("admin.tags.slug_hint") %></p>
+    </div>
+
+    <div>
       <%= f.label :description, class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
       <%= f.text_area :description, rows: 3,
           class: "block w-full rounded border px-3 py-2 text-sm bg-white dark:bg-ink-soft

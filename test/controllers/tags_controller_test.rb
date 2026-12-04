@@ -18,8 +18,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     assert_not_nil assigns(:tags), "@tags should be assigned"
   end
 
-  test "should show tag by id, assign collections, and render articles/index" do
-    get tag_url(id: @tag.id)
+  test "a numeric id redirects to the tag's slug" do
+    get "/en/tags/#{@tag.id}"
+    assert_response :moved_permanently
+    assert_redirected_to "/en/tags/#{@tag.slug}"
+  end
+
+  test "should show tag, assign collections, and render articles/index" do
+    get tag_url(id: @tag.slug)
     assert_response :success
 
     assert_equal @tag, assigns(:tag), "@tag should be assigned correctly"
@@ -31,6 +37,14 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     assert_includes assigns(:articles), @published_article
     assert_not_includes assigns(:articles), @draft_article,
                         "Only published articles should be listed for a tag"
+  end
+
+  test "an old slug redirects permanently to the current one" do
+    tag = Tag.create!(name: "Slow travel")
+    tag.update!(slug: "slow-travel-diary")
+    get "/ja/tags/slow-travel"
+    assert_response :moved_permanently
+    assert_redirected_to "/ja/tags/slow-travel-diary"
   end
 
   test "a tag page names itself and declares its own canonical" do
@@ -45,5 +59,18 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     get tag_url(id: @tag.slug)
     assert_response :success
     assert_equal @tag, assigns(:tag), "Should find the tag by slug"
+  end
+
+  test "an old-slug redirect keeps the page and the URL's own locale" do
+    tag = Tag.create!(name: "Slow travel")
+    tag.update!(slug: "slow-travel-diary")
+
+    get "/ja/tags/slow-travel?page=2"
+    assert_redirected_to "/ja/tags/slow-travel-diary?page=2"
+
+    # Unprefixed: no locale is written into the cached 301, whatever the cookie says.
+    cookies[:locale] = "ja"
+    get "/tags/slow-travel"
+    assert_redirected_to "/tags/slow-travel-diary"
   end
 end

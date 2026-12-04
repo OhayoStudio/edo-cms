@@ -78,6 +78,7 @@ ja:
       create: "タグを作成"
       update: "タグを更新"
       empty: "タグがまだありません。"
+      slug_hint: "タグのURLです（例: /ja/tags/slow-travel-diary）。半角英数字とハイフン。空欄なら名前から作りますが、日本語の名前では作れません。変更しても古いURLは引き続き使えます。"
     authors:
       title: "著者"
       new: "新規著者"
@@ -128,7 +129,7 @@ ja:
       language: "記事の言語"
       language_hint: "本文の言語です。検索エンジンが参照し、この言語のページが正規URLになります。もう一方の言語の一覧には表示されません（日本語＋英語の記事は両方に表示されます）。"
       meta_keywords_placeholder: "カンマ, 区切り, タグ"
-      meta_keywords_hint: "カンマ区切り — 自動的にタグとして作成されます"
+      meta_keywords_hint: "カンマ区切り — 自動的にタグとして作成されます。日本語のキーワードは、先にタグを作成してください（タグ → 新規、半角英字のスラッグ付き）。"
       drop_image: "ここに画像をドロップするか、下のファイル選択を使用してください"
       featured: "注目記事"
       pinterest:
@@ -225,6 +226,7 @@ ja:
         status: "ステータス"
       tag:
         name: "名前"
+        slug: "スラッグ"
         description: "説明"
       author:
         first_name: "名"
@@ -263,3 +265,10 @@ ja:
         favicon: "ファビコン"
         og_default_image: "デフォルト OG 画像"
         newsletter_provider: "ニュースレター提供元"
+    errors:
+      models:
+        tag:
+          attributes:
+            slug:
+              blank: "を入力してください。日本語の名前からは作れないため、半角英字で入力してください"
+              needs_a_letter: "には英字を1文字以上含めてください。数字だけだと番号として扱われます"

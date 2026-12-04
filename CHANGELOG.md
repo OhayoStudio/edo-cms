@@ -4,6 +4,15 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — tag slugs
+
+Needs `db:migrate` (creates `friendly_id_slugs` and records every current tag slug).
+
+- **Admin can set a tag's slug**: the tag form has a slug field. A typed slug is normalized; a blank one is still made from the name.
+- **No more unusable slugs**: a name that gives no slug (Japanese transliterates to nothing, or to its digits alone, e.g. "旅の記録 1ヶ月" → "1") is refused with a message asking for a slug, instead of getting a digits-only slug that reads as a record id. A slug must contain a letter.
+- **Stable URLs**: a tag keeps its slug when renamed. Tags use FriendlyId's slug history, so after a slug is corrected the old URL (and a numeric id) answers with a 301 to the current one, keeping `?page`. A former slug stays reserved for its tag.
+- **Keyword tags**: an article keyword spelled differently from an existing tag with the same slug ("Travel Notes" vs "travel notes") reuses that tag. A keyword that gives no slug still creates no tag; create the tag in the admin with a slug and the keyword then finds it by name (the field's hint says so).
+
 ## 2026-12 — article language
 
 Needs `db:migrate` (`articles.language`, default `"en"`). After migrating, set the language of any non-English article in the admin.

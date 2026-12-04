@@ -79,6 +79,7 @@ en:
       create: "Create Tag"
       update: "Update Tag"
       empty: "No tags yet."
+      slug_hint: "The tag's address, e.g. /en/tags/slow-travel-diary. Latin letters, digits and hyphens. Left blank, it is made from the name, which does not work for Japanese names. Changing it keeps the old address working."
     authors:
       title: "Authors"
       new: "New Author"
@@ -129,7 +130,7 @@ en:
       language: "Article language"
       language_hint: "The language the body is written in. Search engines read it, the page in that language becomes the canonical one, and readers of the other language don't see it in listings (bilingual articles show in both)."
       meta_keywords_placeholder: "comma, separated, tags"
-      meta_keywords_hint: "Comma-separated — will be created as Tags automatically"
+      meta_keywords_hint: "Comma-separated — each becomes a Tag automatically. A keyword in Japanese needs its tag created first (Tags → New, with a slug in Latin letters)."
       drop_image: "Drop an image here or use the file picker below"
       featured: "Featured article"
       pinterest:
@@ -226,6 +227,7 @@ en:
         status: "Status"
       tag:
         name: "Name"
+        slug: "Slug"
         description: "Description"
       author:
         first_name: "First name"
@@ -264,3 +266,10 @@ en:
         favicon: "Favicon"
         og_default_image: "Default OG image"
         newsletter_provider: "Newsletter provider"
+    errors:
+      models:
+        tag:
+          attributes:
+            slug:
+              blank: "can't be blank: a Japanese name can't be turned into one, so type a slug in Latin letters"
+              needs_a_letter: "needs at least one letter; a slug of digits alone reads as a record number"

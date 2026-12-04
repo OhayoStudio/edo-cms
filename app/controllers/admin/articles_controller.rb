@@ -227,7 +227,11 @@ class Admin::ArticlesController < Admin::BaseController
   def generate_tags(article)
     desired_names = article.meta_keywords.to_s.split(",").map(&:strip).reject(&:blank?).uniq
 
-    desired_ids = desired_names.filter_map { |name| Tag.find_or_create_by(name: name).id }
+    # A keyword spelled differently from an existing tag with the same slug
+    # ("Travel" vs "travel") reuses that tag. A keyword that gives no valid
+    # slug (a Japanese one) creates no tag and is skipped: create that tag in
+    # the admin with a slug, then the keyword finds it by name.
+    desired_ids = desired_names.filter_map { |name| (Tag.find_by_name_or_slug(name) || Tag.create(name: name)).id }.uniq
 
     # Remove tags no longer in meta_keywords
     ArticlesTag.where(article_id: article.id)

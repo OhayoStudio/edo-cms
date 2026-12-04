@@ -39,21 +39,47 @@ class TagTest < ActiveSupport::TestCase
     assert_includes duplicate_tag.errors[:name], "has already been taken"
   end
 
-  test "slug is always populated from the name" do
-    # generate_slug derives the slug from the name on every change, so a tag
-    # with a name can never be missing its slug; the presence validation is
-    # backstopped by the callback.
+  test "a blank slug is derived from the name" do
     @tag.slug = nil
     @tag.valid?
     assert_equal @tag.name.parameterize, @tag.slug
     assert_empty @tag.errors[:slug], "Slug presence error should not fire"
   end
 
+  test "an explicit slug is normalized and kept" do
+    tag = Tag.new(name: "旅の記録", slug: " Slow Travel / Month ")
+    assert tag.valid?, tag.errors.full_messages.to_sentence
+    assert_equal "slow-travel-month", tag.slug
+  end
+
+  test "renaming a tag keeps its slug, so its URL does not move" do
+    @tag.update!(name: "Ruby language")
+    assert_equal "ruby", @tag.reload.slug
+  end
+
+  test "a Japanese name without a slug asks for one" do
+    tag = Tag.new(name: "旅の記録")
+    assert_not tag.valid?
+    assert tag.errors.of_kind?(:slug, :blank)
+  end
+
+  test "a slug of digits alone is rejected" do
+    tag = Tag.new(name: "旅の記録 1ヶ月")
+    assert_not tag.valid?, "the name transliterates to \"1\""
+    assert tag.errors.of_kind?(:slug, :needs_a_letter)
+  end
+
+  test "a changed slug is kept in the history and still finds the tag" do
+    # Created through the model, so its first slug is in the history, as the
+    # migration does for existing tags. Fixtures skip that.
+    tag = Tag.create!(name: "Slow travel")
+    tag.update!(slug: "slow-travel-diary")
+    assert_equal tag, Tag.friendly.find("slow-travel")
+    assert_equal tag, Tag.friendly.find("slow-travel-diary")
+  end
+
   test "should validate uniqueness of slug" do
-    # generate_slug overwrites any explicit slug with name.parameterize, so a
-    # duplicate slug is produced by a name that parameterizes to an existing
-    # slug (here, "RUBY" -> "ruby") rather than by setting :slug directly.
-    duplicate_slug_tag = Tag.new(name: @tag.name.upcase)
+    duplicate_slug_tag = Tag.new(name: "Another name", slug: @tag.slug.upcase)
     assert_not duplicate_slug_tag.valid?, "Tag with a duplicate slug ('#{@tag.slug}') should be invalid"
     assert_includes duplicate_slug_tag.errors[:slug], "has already been taken"
   end
@@ -77,16 +103,6 @@ class TagTest < ActiveSupport::TestCase
     new_tag_for_slug_test.valid?
     expected_slug = new_tag_for_slug_test.name.parameterize
     assert_equal expected_slug, new_tag_for_slug_test.slug, "Slug was not generated correctly for a new tag"
-  end
-
-  test "should update slug if name changes on an existing record" do
-    existing_tag_for_slug_update = Tag.create!(name: "Original Tag Name For Update #{Time.now.to_i}")
-    updated_name = "Updated Tag Name For Slug Test #{Time.now.to_i}"
-    existing_tag_for_slug_update.name = updated_name
-    existing_tag_for_slug_update.valid?
-    existing_tag_for_slug_update.save!
-    expected_updated_slug = updated_name.parameterize
-    assert_equal expected_updated_slug, existing_tag_for_slug_update.slug, "Slug did not update correctly when name changed"
   end
 
   test "should not generate new slug if name has not changed" do
@@ -146,5 +162,42 @@ class TagTest < ActiveSupport::TestCase
     tag_for_article_count_method.articles << draft_article
 
     assert_equal 2, tag_for_article_count_method.article_count, "article_count did not return correct number of published articles"
+  end
+
+  test "find_by_name_or_slug finds by name, current slug or former slug" do
+    tag = Tag.create!(name: "Slow travel")
+    assert_equal tag, Tag.find_by_name_or_slug("Slow travel")
+    assert_equal tag, Tag.find_by_name_or_slug("SLOW TRAVEL")
+    tag.update!(slug: "slow-travel-diary")
+    assert_equal tag, Tag.find_by_name_or_slug("slow travel")
+    assert_nil Tag.find_by_name_or_slug("Fast travel")
+  end
+
+  test "find_by_name_or_slug never reads a digits-only name as an id" do
+    assert_nil Tag.find_by_name_or_slug(tags(:tag_ruby).id.to_s)
+  end
+
+  test "a tag can't take another tag's former slug, but can return to its own" do
+    first = Tag.create!(name: "Slow travel")
+    first.update!(slug: "slow-travel-diary")
+
+    second = Tag.new(name: "Another tag", slug: "slow-travel")
+    assert_not second.valid?
+    assert second.errors.of_kind?(:slug, :taken)
+
+    first.update!(slug: "slow-travel")
+    assert_equal "slow-travel", first.reload.slug
+  end
+
+  test "a typed slug that gives nothing is refused, not replaced by the name's" do
+    tag = Tag.create!(name: "Slow travel", slug: "slow-travel-diary")
+    tag.slug = "スロー"
+    assert_not tag.valid?
+    assert tag.errors.of_kind?(:slug, :blank)
+  end
+
+  test "find_by_name_or_slug matches a name whatever its case, even with a custom slug" do
+    tag = Tag.create!(name: "Hiking", slug: "hiking-guides")
+    assert_equal tag, Tag.find_by_name_or_slug("hiking")
   end
 end

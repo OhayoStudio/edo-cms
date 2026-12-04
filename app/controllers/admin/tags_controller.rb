@@ -41,6 +41,6 @@ class Admin::TagsController < Admin::BaseController
   end
 
   def tag_params
-    params.require(:tag).permit(:name, :description, :featured)
+    params.require(:tag).permit(:name, :slug, :description, :featured)
   end
 end
