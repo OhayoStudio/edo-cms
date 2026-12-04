@@ -125,10 +125,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
     t.datetime "created_at"
     t.string "scope"
     t.string "slug", null: false
-    t.integer "sluggable_id", null: false
+    t.bigint "sluggable_id", null: false
     t.string "sluggable_type", limit: 50
     t.index ["slug", "sluggable_type", "scope"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type_and_scope", unique: true
     t.index ["slug", "sluggable_type"], name: "index_friendly_id_slugs_on_slug_and_sluggable_type"
+    t.index ["slug", "sluggable_type"], name: "index_friendly_id_slugs_on_unscoped_slug_and_type", unique: true, where: "(scope IS NULL)"
     t.index ["sluggable_type", "sluggable_id"], name: "index_friendly_id_slugs_on_sluggable_type_and_sluggable_id"
   end
 

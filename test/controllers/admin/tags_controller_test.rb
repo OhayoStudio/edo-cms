@@ -34,4 +34,24 @@ class Admin::TagsControllerTest < ActionDispatch::IntegrationTest
     get "/ja/tags/1x"
     assert_redirected_to "/ja/tags/slow-travel-diary"
   end
+
+  test "a failed slug change re-renders a form that still targets the same tag" do
+    tag = tags(:tag_ruby)
+    other = tags(:tag_rails)
+    patch admin_tag_path(tag), params: { tag: { slug: other.slug } }
+    assert_response :unprocessable_entity
+    assert_select "form[action^='/admin/tags/ruby'][action!='/admin/tags/rails']", count: 1
+    assert_select "form[action^='/admin/tags/#{other.slug}']", count: 0
+    assert_equal "ruby", tag.reload.slug
+    assert_equal other.name, other.reload.name
+  end
+
+  test "a Japanese name without digits and without a slug asks for one" do
+    assert_no_difference "Tag.count" do
+      post admin_tags_path, params: { tag: { name: "旅の記録", slug: "" } }
+    end
+    assert_response :unprocessable_entity
+    assert_select "li", /Slug can't be blank/
+    assert_select "input[name='tag[slug]'][aria-invalid=true][aria-describedby=tag_slug_hint]"
+  end
 end

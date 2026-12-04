@@ -13,6 +13,7 @@ class Tag < ApplicationRecord
   validates :name, presence: true, uniqueness: true
   validates :slug, presence: true, uniqueness: true
   validate :slug_has_a_letter
+  validate :slug_not_in_another_tags_history
   # validates :meta_title, length: { maximum: 60 }
   # validates :meta_description, length: { maximum: 160 }
 
@@ -23,7 +24,7 @@ class Tag < ApplicationRecord
   # former), so "Travel" and "travel" are one tag. A name that gives no slug
   # with a letter matches by name only (a slug of digits would be read as an id).
   def self.find_by_name_or_slug(name)
-    find_by(name: name) || begin
+    find_by("LOWER(name) = ?", name.to_s.downcase) || begin
       slug = name.to_s.parameterize
       friendly.find(slug) if slug.match?(/[a-z]/)
     rescue ActiveRecord::RecordNotFound
@@ -49,6 +50,16 @@ class Tag < ApplicationRecord
     false
   end
 
+  # A former slug still answers for its tag (TagsController redirects it), so
+  # another tag can't take it. A tag may return to one of its own.
+  def slug_not_in_another_tags_history
+    return if slug.blank?
+
+    taken = FriendlyId::Slug.where(sluggable_type: "Tag", slug: slug)
+    taken = taken.where.not(sluggable_id: id) if persisted?
+    errors.add(:slug, :taken) if taken.exists?
+  end
+
   # A slug of digits alone reads as a record id in URLs and admin links.
   def slug_has_a_letter
     errors.add(:slug, :needs_a_letter) if slug.present? && slug !~ /[a-z]/
@@ -60,6 +71,6 @@ class Tag < ApplicationRecord
   # transliterates to nothing (or to its digits alone), so such a tag
   # needs its slug typed in.
   def generate_slug
-    self.slug = slug.to_s.parameterize.presence || name.to_s.parameterize.presence
+    self.slug = (slug.present? ? slug : name).to_s.parameterize.presence
   end
 end

@@ -8,8 +8,13 @@ class TagsController < ApplicationController
   def show
     @tag = Tag.friendly.find(params[:id])
     # An old slug (kept in the slug history) or a numeric id: send it to
-    # the tag's current URL so links and search results keep working.
-    return redirect_to tag_path(@tag.slug), status: :moved_permanently if params[:id] != @tag.slug
+    # the tag's current URL so links and search results keep working. The
+    # locale is the URL's own (none for an unprefixed one, never the
+    # cookie's: a 301 is cached), and the page is kept.
+    if @tag.slug.present? && params[:id] != @tag.slug
+      return redirect_to tag_path(@tag.slug, locale: params[:locale].presence, page: params[:page].presence),
+                         status: :moved_permanently
+    end
 
     @articles = @tag.articles.published.readable_in(I18n.locale).page(params[:page])
     # Language versions only where the tag lists something (read by the layout's hreflang links).

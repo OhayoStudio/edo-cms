@@ -19,9 +19,9 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a numeric id redirects to the tag's slug" do
-    get tag_url(id: @tag.id)
+    get "/en/tags/#{@tag.id}"
     assert_response :moved_permanently
-    assert_redirected_to tag_url(id: @tag.slug)
+    assert_redirected_to "/en/tags/#{@tag.slug}"
   end
 
   test "should show tag, assign collections, and render articles/index" do
@@ -59,5 +59,18 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     get tag_url(id: @tag.slug)
     assert_response :success
     assert_equal @tag, assigns(:tag), "Should find the tag by slug"
+  end
+
+  test "an old-slug redirect keeps the page and the URL's own locale" do
+    tag = Tag.create!(name: "Slow travel")
+    tag.update!(slug: "slow-travel-diary")
+
+    get "/ja/tags/slow-travel?page=2"
+    assert_redirected_to "/ja/tags/slow-travel-diary?page=2"
+
+    # Unprefixed: no locale is written into the cached 301, whatever the cookie says.
+    cookies[:locale] = "ja"
+    get "/tags/slow-travel"
+    assert_redirected_to "/tags/slow-travel-diary"
   end
 end

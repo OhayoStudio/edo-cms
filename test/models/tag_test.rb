@@ -176,4 +176,28 @@ class TagTest < ActiveSupport::TestCase
   test "find_by_name_or_slug never reads a digits-only name as an id" do
     assert_nil Tag.find_by_name_or_slug(tags(:tag_ruby).id.to_s)
   end
+
+  test "a tag can't take another tag's former slug, but can return to its own" do
+    first = Tag.create!(name: "Slow travel")
+    first.update!(slug: "slow-travel-diary")
+
+    second = Tag.new(name: "Another tag", slug: "slow-travel")
+    assert_not second.valid?
+    assert second.errors.of_kind?(:slug, :taken)
+
+    first.update!(slug: "slow-travel")
+    assert_equal "slow-travel", first.reload.slug
+  end
+
+  test "a typed slug that gives nothing is refused, not replaced by the name's" do
+    tag = Tag.create!(name: "Slow travel", slug: "slow-travel-diary")
+    tag.slug = "スロー"
+    assert_not tag.valid?
+    assert tag.errors.of_kind?(:slug, :blank)
+  end
+
+  test "find_by_name_or_slug matches a name whatever its case, even with a custom slug" do
+    tag = Tag.create!(name: "Hiking", slug: "hiking-guides")
+    assert_equal tag, Tag.find_by_name_or_slug("hiking")
+  end
 end
