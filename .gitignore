@@ -89,3 +89,6 @@ TODO.md
 # Local-only writing notes — kept on disk, not in git.
 docs/writing_guide.md
 CAPABILITIES.md
+
+# Generated sitemaps from the old sitemap_generator setup (sitemaps are now served by SitemapsController)
+/public/sitemaps/

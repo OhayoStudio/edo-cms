@@ -9,6 +9,12 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
 
   # ── Sessions ──
 
+  test "a failed login is announced" do
+    post session_url, params: { email_address: @user.email_address, password: "wrong" }
+    follow_redirect!
+    assert_select "[role=alert]"
+  end
+
   test "a login lands on the admin" do
     sign_in
     assert_match %r{/admin(\?|\z)}, response.location
@@ -112,9 +118,19 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
 
   test "a password whose confirmation is missing or not a string is refused" do
     token = @user.password_reset_token
-    patch password_url(token), params: { password: "a-new-long-password" }
-    assert @user.reload.authenticate("password")
-    patch password_url(token), params: { password: "a-new-long-password", password_confirmation: { x: "y" } }
+    [ { password: "a-new-long-password" },
+      { password: "a-new-long-password", password_confirmation: { x: "y" } } ].each do |params|
+      patch password_url(token), params: params
+      assert_match %r{/passwords/[^/]+/edit\b}, response.location
+      assert_equal "Passwords did not match.", flash[:alert]
+      assert @user.reload.authenticate("password")
+    end
+  end
+
+  test "a password that is not a string is refused, not a crash" do
+    token = @user.password_reset_token
+    patch password_url(token), params: { password: 123456789012, password_confirmation: 123456789012 }, as: :json
+    assert_match %r{/passwords/[^/]+/edit\b}, response.location
     assert @user.reload.authenticate("password")
   end
 
@@ -178,6 +194,8 @@ class AdminSecurityTest < ActionDispatch::IntegrationTest
     json = response.parsed_body
     assert_equal author.first_name, json["first_name"]
     %w[email status role deleted_at].each { |key| assert_not json.key?(key), "#{key} is not public" }
+    assert json.key?("avatar")
+    assert_nil json["avatar"]
   end
 
   test "a deleted author's page is not found" do
