@@ -3,14 +3,14 @@
 <%# Featured eyebrow + title above the main thumbnail; small column on the right. %>
 
 <% main_youtube_id = @main_video.url.split("v=")[1] %>
-<% main_date = (@main_video.respond_to?(:story) && @main_video.story.respond_to?(:published_at) && @main_video.story.published_at) ? @main_video.story.published_at.strftime("%d %b %Y") : nil %>
+<% main_date = (@main_video.respond_to?(:story) && @main_video.story.respond_to?(:published_at) && @main_video.story.published_at) ? I18n.l(@main_video.story.published_at.to_date, format: :short_month) : nil %>
 
 <div class="grid grid-cols-1 md:grid-cols-[2.2fr_1fr] gap-8 md:gap-14" data-controller="video-player">
 
   <%# ── MAIN VIDEO ─────────────────────────────────────── %>
   <div>
     <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-[#A67B5B] mb-2.5 md:mb-3.5">
-      Now showing<% if main_date %>&nbsp;·&nbsp; <%= main_date %><% end %>
+      <%= t("site.home.videos_eyebrow") %><% if main_date %>&nbsp;·&nbsp; <%= main_date %><% end %>
     </div>
     <h2 class="font-serif font-medium text-[26px] md:text-[38px] leading-[1.12] tracking-[-0.02em] text-cream-soft m-0 mb-4 md:mb-6 text-balance"
         data-video-player-target="mainTitle">
@@ -20,7 +20,7 @@
     <div class="relative aspect-video overflow-hidden bg-[#1a130d] shadow-[0_18px_50px_rgba(0,0,0,0.45)]"
          data-video-player-target="mainContainer">
       <img
-        src="<%= @main_video.thumbnail_url %>"
+        src="<%= @main_video.thumbnail_url %>"<%= " hidden" unless @main_video.thumbnail_url %>
         alt="<%= @main_video.title %>"
         class="w-full h-full object-cover cursor-pointer"
         data-video-player-target="mainThumbnail"
@@ -29,7 +29,7 @@
 
       <%# Corner labels (mix-blend so they read on any image) %>
       <div class="absolute top-3.5 right-4 font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] text-cream-soft/80 mix-blend-difference pointer-events-none">
-        Featured
+        <%= t("site.videos.featured") %>
       </div>
 
       <%# Play button — paper inverted (matches Tweaks final state) %>
@@ -47,7 +47,9 @@
 
     <p class="mt-4 md:mt-5 font-serif text-[14px] md:text-[17px] leading-[1.55] text-cream-soft/75 max-w-[64ch] m-0"
        data-video-player-target="mainDescription"
-       data-controller="description-expand">
+       data-controller="description-expand"
+       data-description-expand-more-label-value="<%= t("site.videos.see_more") %>"
+       data-description-expand-close-label-value="<%= t("site.videos.close") %>">
       <%= @main_video.description %>
     </p>
   </div>
@@ -56,7 +58,7 @@
   <div class="flex flex-col gap-6 md:gap-7">
     <% videos.each do |video| %>
       <% youtube_id = video.url.split("v=")[1] %>
-      <% small_date = (video.respond_to?(:story) && video.story.respond_to?(:published_at) && video.story.published_at) ? video.story.published_at.strftime("%d %b %Y") : nil %>
+      <% small_date = (video.respond_to?(:story) && video.story.respond_to?(:published_at) && video.story.published_at) ? I18n.l(video.story.published_at.to_date, format: :short_month) : nil %>
       <a href="#"
          class="group cursor-pointer block"
          data-action="click->video-player#switchVideo"
@@ -65,7 +67,7 @@
          data-video-description="<%= video.description %>"
          data-video-thumbnail="<%= video.thumbnail_url %>">
         <div class="relative aspect-video overflow-hidden bg-[#1a130d]">
-          <img src="<%= video.thumbnail_url %>"
+          <img src="<%= video.thumbnail_url %>"<%= " hidden" unless video.thumbnail_url %>
                alt="<%= video.title %>"
                class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]">
           <div class="absolute inset-0 flex items-center justify-center pointer-events-none">

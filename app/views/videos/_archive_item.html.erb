@@ -22,7 +22,7 @@
 
   <%# Thumbnail with play overlay %>
   <div class="relative aspect-video overflow-hidden bg-cream-soft mb-3.5">
-    <img src="<%= video.thumbnail_url %>" alt="<%= video.title %>"
+    <img src="<%= video.thumbnail_url %>"<%= " hidden" unless video.thumbnail_url %> alt="<%= video.title %>"
          class="w-full h-full object-cover group-hover:opacity-90 transition-opacity duration-200"
          loading="lazy" decoding="async">
     <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -40,7 +40,9 @@
   </h3>
   <% if video.description.present? %>
     <p class="font-serif text-[14.5px] leading-[1.5] text-gray-500 m-0 line-clamp-3"
-       data-controller="description-expand">
+       data-controller="description-expand"
+       data-description-expand-more-label-value="<%= t("site.videos.see_more") %>"
+       data-description-expand-close-label-value="<%= t("site.videos.close") %>">
       <%= video.description %>
     </p>
   <% end %>

@@ -44,12 +44,13 @@ en:
       search: Search
       search_placeholder: Search articles
       search_go: Go
+      reading_time: "%{count} min read"
+      reading_time_short: "%{count} min"
       related: You might also like
       related_count:
         one: "%{count} story"
         other: "%{count} stories"
     videos:
-      title: Videos we liked
       heading_aside: we liked
       eyebrow: The screening room
       count:
@@ -61,3 +62,10 @@ en:
         one: "%{count} entry"
         other: "%{count} entries"
       none: No videos found.
+      featured: Featured
+      see_more: See more
+      close: Close
+    tags:
+      none: No tags found.
+    categories:
+      none: No categories found.

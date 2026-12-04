@@ -43,8 +43,38 @@ class SiteMetaTest < ActionDispatch::IntegrationTest
     assert_select "footer", text: /Shared tagline\./
   end
 
-  test "the per-language keys can be saved from Settings" do
-    @setting.update!(translation_overrides: { "en" => { "site.tagline" => "Kept.", "site.unknown" => "Dropped." } })
-    assert_equal({ "en" => { "site.tagline" => "Kept." } }, @setting.reload.translation_overrides)
+  test "a default in config/locales is used when Settings is blank, and the Settings field beats it" do
+    with_locale_defaults(tagline: "Locale tagline.", meta_description: "Locale description.") do
+      get root_path(locale: :en)
+      assert_select "meta[name=description][content=?]", "Locale description."
+      assert_select "footer", text: /Locale tagline\./
+
+      @setting.update!(meta_description: "Settings description.", tagline: "Settings tagline.")
+      get root_path(locale: :en)
+      assert_select "meta[name=description][content=?]", "Settings description."
+      assert_select "footer", text: /Settings tagline\./
+    end
+  end
+
+  test "both per-language keys save from the Settings form" do
+    post session_path, params: { email_address: users(:one).email_address, password: "password" }
+    patch admin_setting_path, params: { setting: { translation_overrides: {
+      "ja" => { "site.tagline" => "タグライン。", "site.meta_description" => "説明。", "site.unknown" => "Dropped." }
+    } } }
+    assert_response :redirect
+    assert_equal({ "ja" => { "site.tagline" => "タグライン。", "site.meta_description" => "説明。" } },
+                 @setting.reload.translation_overrides)
+  end
+
+  private
+
+  # Put defaults in the YAML backend (behind the Settings overrides) for
+  # the block, then put the template's blank ones back.
+  def with_locale_defaults(**values)
+    yaml = I18n.backend.backends.last
+    yaml.store_translations(:en, site: values)
+    yield
+  ensure
+    yaml.store_translations(:en, site: values.transform_values { "" })
   end
 end

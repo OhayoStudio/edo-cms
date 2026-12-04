@@ -6,6 +6,8 @@ const LIMIT = 200
 // Truncates text to LIMIT chars, adds "See more" button that opens a modal.
 // Uses MutationObserver to re-truncate when video-player swaps the description.
 export default class extends Controller {
+  static values = { moreLabel: { type: String, default: "See more" }, closeLabel: { type: String, default: "Close" } }
+
   connect() {
     this._observer = new MutationObserver(() => this._truncate())
     this._truncate()
@@ -34,7 +36,7 @@ export default class extends Controller {
 
       const btn = document.createElement("button")
       btn.type = "button"
-      btn.textContent = "See more"
+      btn.textContent = this.moreLabelValue
       btn.className = "ml-1 text-sm underline opacity-70 hover:opacity-100 cursor-pointer"
       btn.addEventListener("click", () => this._openModal())
       this.element.appendChild(btn)
@@ -61,6 +63,7 @@ export default class extends Controller {
     const closeBtn = document.createElement("button")
     closeBtn.type = "button"
     closeBtn.innerHTML = "&times;"
+    closeBtn.setAttribute("aria-label", this.closeLabelValue)
     closeBtn.className = "description-modal-close"
     closeBtn.addEventListener("click", () => this._closeModal())
 

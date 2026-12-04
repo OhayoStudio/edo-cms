@@ -86,6 +86,7 @@
         <%= f.text_field :search,
               value: params[:search],
               placeholder: t("site.articles.search_placeholder"),
+              aria: { label: t("site.articles.search_placeholder") },
               class: "flex-1 px-3.5 py-2.5 lora text-sm bg-white border border-rule border-r-0 outline-none focus:border-sage-deep dark:bg-ink-soft dark:border-ink-soft dark:text-gray-200" %>
         <%= f.submit t("site.articles.search_go"),
               class: "px-4 font-mono text-[10px] tracking-[0.18em] uppercase bg-sage-deep text-cream-soft border border-sage-deep hover:bg-ink-soft cursor-pointer" %>

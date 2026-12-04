@@ -41,13 +41,14 @@ ja:
       search: 検索
       search_placeholder: 記事を検索
       search_go: 検索
+      reading_time: "%{count}分で読めます"
+      reading_time_short: "%{count}分"
       related: こちらもおすすめ
       related_count:
         one: "%{count}件"
         other: "%{count}件"
     videos:
-      title: おすすめのビデオ
-      heading_aside: おすすめ
+      heading_aside: セレクション
       eyebrow: 上映室
       count:
         one: "%{count}本"
@@ -58,3 +59,10 @@ ja:
         one: "%{count}本"
         other: "%{count}本"
       none: ビデオはまだありません。
+      featured: 注目
+      see_more: もっと見る
+      close: 閉じる
+    tags:
+      none: タグはまだありません。
+    categories:
+      none: カテゴリーはまだありません。

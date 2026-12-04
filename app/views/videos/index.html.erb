@@ -1,4 +1,10 @@
-<% content_for :title, t("site.videos.title") %>
+<% content_for :head do %>
+  <% set_meta_tags(
+       title:     t("nav.primary.videos"),
+       canonical: localized_current_url,
+       og: { title: "#{t("nav.primary.videos")} | #{site_name}", url: localized_current_url }
+     ) %>
+<% end %>
 
 <% if @videos.any? %>
   <%# ── DARK CINEMATIC HERO BAND ───────────────────────────────── %>
