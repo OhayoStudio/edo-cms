@@ -125,32 +125,60 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
 
   # ── Turning it on ──
 
-  test "the setup page shows a QR code and the key" do
+  # The pending secret shown on the setup page.
+  def pending_secret
+    css_select("code").first.text.strip
+  end
+
+  test "the setup page shows a QR code and the key, and stores nothing on the account" do
     sign_in_with_password
     get admin_two_factor_path
     assert_response :success
     assert_select "svg"
-    assert_select "code", text: @user.reload.otp_secret
+    assert_match(/\A[A-Z2-7]{32}\z/, pending_secret)
     assert_equal "no-store", response.headers["Cache-Control"]
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
+    assert_nil @user.reload.otp_secret, "opening the page writes nothing"
+
+    first = pending_secret
+    get admin_two_factor_path
+    assert_equal first, pending_secret, "the same secret until it's confirmed"
+  end
+
+  test "a secret seen from another session can't be the one that gets confirmed" do
+    sign_in_with_password
+    get admin_two_factor_path
+    stolen = pending_secret
+
+    other = open_session
+    other.post session_path, params: { email_address: @user.email_address, password: "password" }
+    other.get admin_two_factor_path
+    owners = other.css_select("code").first.text.strip
+    assert_not_equal stolen, owners
+
+    other.post admin_two_factor_path, params: { password: "password", code: ROTP::TOTP.new(stolen).now }
+    assert_not @user.reload.otp_enabled?
   end
 
   test "turning it on needs the password and a code, then shows the recovery codes once" do
     sign_in_with_password
     other_session = @user.sessions.create!
     get admin_two_factor_path
+    totp = ROTP::TOTP.new(pending_secret)
 
-    post admin_two_factor_path, params: { password: "wrong", code: current_code }
+    post admin_two_factor_path, params: { password: "wrong", code: totp.now }
     assert_redirect_path admin_two_factor_path
     assert_not @user.reload.otp_enabled?
 
     post admin_two_factor_path, params: { password: "password", code: "000000" }
     assert_not @user.reload.otp_enabled?
 
-    post admin_two_factor_path, params: { password: "password", code: current_code }
+    post admin_two_factor_path, params: { password: "password", code: totp.now }
     assert_response :success
     assert @user.reload.otp_enabled?
     assert_select "[data-recovery-code]", count: User::RECOVERY_CODE_COUNT
     assert_equal "no-store", response.headers["Cache-Control"]
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
 
     assert_not Session.exists?(other_session.id), "other sessions are signed out"
     get admin_articles_path
@@ -172,6 +200,8 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
 
     post recovery_codes_admin_two_factor_path, params: { password: "wrong", code: current_code }
     assert_equal before, @user.reload.otp_recovery_codes
+    post recovery_codes_admin_two_factor_path, params: { password: "password", code: "000000" }
+    assert_equal before, @user.reload.otp_recovery_codes
 
     post recovery_codes_admin_two_factor_path, params: { password: "password", code: current_code }
     assert_response :success
@@ -188,6 +218,26 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     delete admin_two_factor_path, params: { password: "password", code: current_code }
     assert_redirect_path admin_two_factor_path
     assert_not @user.reload.otp_enabled?
+  end
+
+  test "turning it off: a wrong password fails, a recovery code works" do
+    codes = enable_two_factor
+    sign_in_with_password
+    post two_factor_challenge_path, params: { code: codes.first }
+
+    delete admin_two_factor_path, params: { password: "wrong", code: codes.second }
+    assert @user.reload.otp_enabled?
+
+    delete admin_two_factor_path, params: { password: "password", code: codes.second }
+    assert_not @user.reload.otp_enabled?
+  end
+
+  test "a pending login can't finish once two-factor is turned off elsewhere" do
+    enable_two_factor
+    sign_in_with_password
+    @user.disable_otp!
+    get two_factor_challenge_path
+    assert_redirect_path new_session_path
   end
 
   test "a session from before two-factor was turned on is signed out" do
@@ -207,11 +257,16 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "a password reset leaves two-factor on" do
+  test "a password reset leaves two-factor on and drops a login waiting on a code" do
     enable_two_factor
+    sign_in_with_password
+    assert_redirect_path two_factor_challenge_path
     token = @user.password_reset_token
     patch password_path(token), params: { password: "a-new-long-password", password_confirmation: "a-new-long-password" }
     assert @user.reload.otp_enabled?
+    assert_nil @user.otp_challenge_digest
+    get two_factor_challenge_path
+    assert_redirect_path new_session_path
 
     sign_in_with_password(password: "a-new-long-password")
     assert_redirect_path two_factor_challenge_path

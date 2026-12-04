@@ -3,7 +3,7 @@ require "test_helper"
 class UserTwoFactorTest < ActiveSupport::TestCase
   setup do
     @user = users(:one)
-    @user.start_otp_enrollment!
+    @user.update!(otp_secret: ROTP::Base32.random, otp_enabled: true)
   end
 
   def code_at(time) = @user.otp.at(time)
@@ -16,7 +16,7 @@ class UserTwoFactorTest < ActiveSupport::TestCase
 
   test "the authenticator app shows the site name" do
     Setting.instance.update!(site_name: "Example Journal")
-    assert_includes @user.otp_provisioning_uri, "issuer=Example%20Journal"
+    assert_includes @user.otp_provisioning_uri(ROTP::Base32.random), "issuer=Example%20Journal"
   end
 
   test "a current code works, and only once" do
@@ -26,6 +26,7 @@ class UserTwoFactorTest < ActiveSupport::TestCase
   end
 
   test "codes from just before and after are accepted, older ones are not" do
+    travel_to Time.zone.local(2026, 12, 4, 12, 0, 15) # mid-timestep: no boundary during the test
     assert @user.verify_otp(code_at(Time.current - 30))
     @user.update_column(:otp_last_used_at, nil)
     assert @user.reload.verify_otp(code_at(Time.current + 30))
@@ -34,6 +35,7 @@ class UserTwoFactorTest < ActiveSupport::TestCase
   end
 
   test "blank, non-string and wrong codes fail" do
+    [ nil, "", "000000", [ "123456" ], { "a" => "b" } ].each { |c| assert_not @user.verify_second_factor(c), c.inspect }
     [ nil, "", "000000", [ "123456" ], { "a" => "b" } ].each { |c| assert_not @user.verify_otp(c), c.inspect }
   end
 
@@ -69,14 +71,46 @@ class UserTwoFactorTest < ActiveSupport::TestCase
     end
 
     token = @user.start_otp_challenge!
-    (User::MAX_CHALLENGE_FAILURES - 1).times { assert_not @user.record_otp_challenge_failure! }
-    assert @user.record_otp_challenge_failure!
-    assert_not @user.otp_challenge_open?(token)
+    User::MAX_CHALLENGE_FAILURES.times { assert @user.claim_otp_challenge_attempt!(token) }
+    assert_not @user.claim_otp_challenge_attempt!(token), "no attempt left"
+    assert_not @user.reload.otp_challenge_open?(token)
   end
 
-  test "turning it off clears the secret and the codes" do
-    @user.enable_otp!
+  test "an older login can't spend or close a newer one's challenge" do
+    old = @user.start_otp_challenge!
+    current = @user.start_otp_challenge!
+    assert_not @user.claim_otp_challenge_attempt!(old)
+    @user.clear_otp_challenge!(old)
+    assert @user.reload.otp_challenge_open?(current)
+  end
+
+  test "no challenge is open once two-factor is off" do
+    token = @user.start_otp_challenge!
+    @user.disable_otp!
+    assert_not @user.reload.otp_challenge_open?(token)
+    assert_not @user.claim_otp_challenge_attempt!(token)
+  end
+
+  test "enable_otp! needs a code from the pending secret and stores the codes in the same step" do
+    @user.disable_otp!
+    secret = ROTP::Base32.random
+    assert_nil @user.enable_otp!(secret, "000000")
+    assert_nil @user.enable_otp!(secret, ROTP::TOTP.new(ROTP::Base32.random).now), "a code from another secret"
+    assert_not @user.reload.otp_enabled?
+
+    code = ROTP::TOTP.new(secret).now
+    codes = @user.enable_otp!(secret, code)
+    assert_equal User::RECOVERY_CODE_COUNT, codes.size
+    @user.reload
+    assert @user.otp_enabled?
+    assert_equal secret, @user.otp_secret
+    assert_equal User::RECOVERY_CODE_COUNT, @user.otp_recovery_codes.size
+    assert_not @user.verify_otp(code), "the confirming code can't be used again"
+  end
+
+  test "turning it off clears the secret and the codes, without reading the secret" do
     @user.generate_recovery_codes!
+    @user.update_column(:otp_secret, "not decryptable") # e.g. the keys were lost
     @user.disable_otp!
     @user.reload
     assert_not @user.otp_enabled?
@@ -85,11 +119,12 @@ class UserTwoFactorTest < ActiveSupport::TestCase
   end
 
   test "a session made without the second factor stops working once it's on" do
+    @user.disable_otp!
     plain = @user.sessions.create!
     verified = @user.sessions.create!(two_factor_verified_at: Time.current)
     assert plain.usable?
 
-    @user.enable_otp!
+    @user.update!(otp_enabled: true)
     assert_not plain.reload.usable?
     assert verified.reload.usable?
   end

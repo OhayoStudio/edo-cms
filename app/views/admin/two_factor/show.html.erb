@@ -40,7 +40,7 @@
         <div class="bg-white p-3 rounded border border-gray-200 w-44 h-44" role="img" aria-label="<%= t("admin.two_factor.qr_label") %>"><%= @qr_svg %></div>
         <div class="text-sm">
           <p class="text-gray-500 dark:text-gray-400 mb-1"><%= t("admin.two_factor.manual_key") %></p>
-          <code class="block bg-gray-100 dark:bg-ink rounded px-3 py-2 text-xs break-all select-all font-mono text-ink dark:text-gray-200"><%= @user.otp_secret %></code>
+          <code class="block bg-gray-100 dark:bg-ink rounded px-3 py-2 text-xs break-all select-all font-mono text-ink dark:text-gray-200"><%= @pending_secret %></code>
         </div>
       </div>
 

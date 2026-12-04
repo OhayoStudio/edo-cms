@@ -14,7 +14,8 @@ class User < ApplicationRecord
   # User.two_factor_available?); recovery codes are stored as bcrypt hashes.
   encrypts :otp_secret
 
-  RECOVERY_CODE_COUNT = 10
+  RECOVERY_CODE_COUNT  = 10
+  RECOVERY_CODE_LENGTH = 10
   # Clock-skew tolerance, in seconds (ROTP's unit): the previous and next
   # 30-second code are accepted too.
   OTP_DRIFT = 30
@@ -27,30 +28,44 @@ class User < ApplicationRecord
   # that hasn't added them yet gets a message on the setup page instead of
   # an exception.
   def self.two_factor_available?
-    ActiveRecord::Encryption.config.primary_key.present?
+    config = ActiveRecord::Encryption.config
+    config.primary_key.present? && config.deterministic_key.present? && config.key_derivation_salt.present?
   rescue ActiveRecord::Encryption::Errors::Configuration
     false
   end
 
-  def otp
-    ROTP::TOTP.new(otp_secret, issuer: otp_issuer)
+  def otp(secret = otp_secret)
+    ROTP::TOTP.new(secret, issuer: otp_issuer)
   end
 
-  # otpauth:// URI for the QR code / manual entry during enrollment.
-  def otp_provisioning_uri
-    otp.provisioning_uri(email_address)
+  # otpauth:// URI for the QR code / manual entry during enrollment. The
+  # pending secret lives in the browser's (encrypted) Rails session until it's
+  # confirmed: nothing is written to the account by just opening the page, so
+  # a stolen session can't plant a secret the owner would later confirm.
+  def otp_provisioning_uri(secret)
+    otp(secret).provisioning_uri(email_address)
   end
 
-  # Fresh secret for a (re-)enrollment; clears any earlier two-factor state.
-  def start_otp_enrollment!
-    update!(otp_secret: ROTP::Base32.random, otp_enabled: false, otp_recovery_codes: [], otp_last_used_at: nil)
+  # Turn two-factor on with a confirmed pending secret. Returns the plain
+  # recovery codes to show once, or nil when the code doesn't match. One
+  # update: the account never has two-factor on without its recovery codes.
+  def enable_otp!(secret, code)
+    return nil unless secret.is_a?(String) && code.is_a?(String)
+
+    timestep = otp(secret).verify(code.delete(" ").strip, drift_behind: OTP_DRIFT, drift_ahead: OTP_DRIFT)
+    return nil unless timestep
+
+    plain = new_recovery_codes
+    update!(otp_secret: secret, otp_enabled: true, otp_last_used_at: timestep,
+            otp_recovery_codes: hash_recovery_codes(plain))
+    plain
   end
 
   # True for a current code that hasn't been used yet. A code works once: its
   # timestep is claimed with a conditional UPDATE, so two requests carrying
   # the same code can't both succeed.
   def verify_otp(code)
-    return false if otp_secret.blank? || !code.is_a?(String) || code.blank?
+    return false if !otp_enabled? || otp_secret.blank? || !code.is_a?(String) || code.blank?
 
     timestep = otp.verify(code.delete(" ").strip, drift_behind: OTP_DRIFT, drift_ahead: OTP_DRIFT,
                           after: otp_last_used_at)
@@ -68,36 +83,37 @@ class User < ApplicationRecord
     true
   end
 
-  def enable_otp!
-    update!(otp_enabled: true)
-  end
-
+  # Written column by column: no validation and, above all, no read of the
+  # encrypted secret, so it works even when the encryption keys are gone
+  # (the lockout rake task). Also closes any login waiting on a code.
   def disable_otp!
-    update!(otp_enabled: false, otp_secret: nil, otp_recovery_codes: [], otp_last_used_at: nil)
+    update_columns(otp_enabled: false, otp_secret: nil, otp_recovery_codes: [], otp_last_used_at: nil,
+                   otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0)
   end
 
-  # Make and store fresh recovery codes, returning the plain text to show once.
+  # Replace the recovery codes, returning the plain text to show once.
   def generate_recovery_codes!
-    plain = Array.new(RECOVERY_CODE_COUNT) { SecureRandom.alphanumeric(10).downcase }
-    # Same bcrypt cost as has_secure_password (the minimum in tests).
-    cost = ActiveModel::SecurePassword.min_cost ? BCrypt::Engine::MIN_COST : BCrypt::Engine.cost
-    update!(otp_recovery_codes: plain.map { |c| BCrypt::Password.create(c, cost: cost).to_s })
+    plain = new_recovery_codes
+    update!(otp_recovery_codes: hash_recovery_codes(plain))
     plain
   end
 
-  # Match a recovery code and use it up. Under a row lock, so the same code
-  # can't be used by two requests at once.
+  # Match a recovery code and use it up. The bcrypt comparisons run before
+  # the row lock (they're slow); the lock only confirms the code is still
+  # there and removes it, so the same code can't work for two requests.
   def verify_and_consume_recovery_code!(code)
-    return false unless code.is_a?(String)
+    return false unless otp_enabled? && code.is_a?(String)
 
     code = code.strip.downcase.delete(" -")
-    return false if code.blank?
+    return false unless code.match?(/\A[a-z0-9]{#{RECOVERY_CODE_LENGTH}}\z/) # a 6-digit app code never is
 
-    with_lock do
-      idx = otp_recovery_codes.index { |hash| BCrypt::Password.new(hash) == code rescue false }
-      next false unless idx
+    match = otp_recovery_codes.find { |hash| BCrypt::Password.new(hash) == code rescue false }
+    return false unless match
 
-      update!(otp_recovery_codes: otp_recovery_codes.reject.with_index { |_, i| i == idx })
+    with_lock do # reloads the row
+      next false unless otp_recovery_codes.include?(match)
+
+      update!(otp_recovery_codes: otp_recovery_codes - [ match ])
       true
     end
   end
@@ -120,23 +136,44 @@ class User < ApplicationRecord
   end
 
   def otp_challenge_open?(token)
-    token.is_a?(String) && token.present? && otp_challenge_digest.present? &&
+    otp_enabled? && token.is_a?(String) && token.present? && otp_challenge_digest.present? &&
       otp_challenge_started_at.present? && otp_challenge_started_at > CHALLENGE_TTL.ago &&
       otp_challenge_failures < MAX_CHALLENGE_FAILURES &&
       ActiveSupport::SecurityUtils.secure_compare(otp_challenge_digest, Digest::SHA256.hexdigest(token))
   end
 
-  # Counts a wrong code (atomically); returns true when the challenge is spent.
-  def record_otp_challenge_failure!
-    User.where(id: id).update_all("otp_challenge_failures = otp_challenge_failures + 1")
-    reload.otp_challenge_failures >= MAX_CHALLENGE_FAILURES
+  # Takes one of the challenge's attempts before the code is checked, in a
+  # single conditional UPDATE: parallel requests can't get more than
+  # MAX_CHALLENGE_FAILURES tries between them, and a request from an older
+  # login can't spend a newer one's attempts. False when none is left.
+  def claim_otp_challenge_attempt!(token)
+    return false unless otp_enabled? && token.is_a?(String) && token.present?
+
+    User.where(id: id, otp_challenge_digest: Digest::SHA256.hexdigest(token))
+        .where("otp_challenge_started_at > ?", CHALLENGE_TTL.ago)
+        .where("otp_challenge_failures < ?", MAX_CHALLENGE_FAILURES)
+        .update_all("otp_challenge_failures = otp_challenge_failures + 1") == 1
   end
 
-  def clear_otp_challenge!
-    update_columns(otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0)
+  # Close the login's second step: the one for this token only when given
+  # (an older request can't close a newer login), else whichever is open.
+  def clear_otp_challenge!(token = nil)
+    scope = User.where(id: id)
+    scope = scope.where(otp_challenge_digest: Digest::SHA256.hexdigest(token)) if token.is_a?(String)
+    scope.update_all(otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0)
   end
 
   private
+
+  def new_recovery_codes
+    Array.new(RECOVERY_CODE_COUNT) { SecureRandom.alphanumeric(RECOVERY_CODE_LENGTH).downcase }
+  end
+
+  # Same bcrypt cost as has_secure_password (the minimum in tests).
+  def hash_recovery_codes(plain)
+    cost = ActiveModel::SecurePassword.min_cost ? BCrypt::Engine::MIN_COST : BCrypt::Engine.cost
+    plain.map { |c| BCrypt::Password.create(c, cost: cost).to_s }
+  end
 
   # The name authenticator apps show next to the code.
   def otp_issuer

@@ -16,11 +16,13 @@ class Admin::TwoFactorController < Admin::BaseController
     @user = Current.user
     return if @user.otp_enabled? || !User.two_factor_available?
 
-    # Pending enrollment: make a secret (once) and show its QR code. The page
-    # shows the secret, so it's never cached (and Turbo keeps no copy: see the view).
+    # Pending enrollment: a secret kept in this browser's (encrypted) Rails
+    # session until it's confirmed, never on the account (see
+    # User#otp_provisioning_uri). The page shows it, so it's never cached
+    # (and Turbo keeps no copy: see the view).
     response.headers["Cache-Control"] = "no-store"
-    @user.start_otp_enrollment! if @user.otp_secret.blank?
-    @qr_svg = RQRCode::QRCode.new(@user.otp_provisioning_uri)
+    @pending_secret = session[:pending_otp_secret] ||= ROTP::Base32.random
+    @qr_svg = RQRCode::QRCode.new(@user.otp_provisioning_uri(@pending_secret))
                              .as_svg(module_size: 4, use_path: true, viewbox: true)
                              .html_safe
   end
@@ -36,11 +38,18 @@ class Admin::TwoFactorController < Admin::BaseController
       return redirect_to admin_two_factor_path, alert: t("admin.two_factor.flash.wrong_password_still_off")
     end
 
-    if @user.verify_otp(params[:code])
-      @user.enable_otp!
-      start_new_session_for @user, two_factor: true
-      @user.sessions.where.not(id: Current.session.id).destroy_all
-      @recovery_codes = @user.generate_recovery_codes!
+    # All or nothing: two-factor on with its recovery codes, this browser on a
+    # session that passed it, the account's other sessions gone.
+    @recovery_codes = User.transaction do
+      codes = @user.enable_otp!(session[:pending_otp_secret], params[:code])
+      if codes
+        start_new_session_for @user, two_factor: true # also drops the pending secret
+        @user.sessions.where.not(id: Current.session.id).destroy_all
+      end
+      codes
+    end
+
+    if @recovery_codes
       render_recovery_codes
     else
       redirect_to admin_two_factor_path, alert: t("admin.two_factor.flash.code_mismatch")

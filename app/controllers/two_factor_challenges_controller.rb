@@ -24,14 +24,22 @@ class TwoFactorChallengesController < ApplicationController
   end
 
   # A TOTP code or a one-time recovery code, then the session starts.
+  # Each try takes one of the challenge's attempts first (atomically), so
+  # parallel requests can't get more tries than the limit.
   def create
+    token = session[:pending_2fa]["token"]
+    unless @pending_user.claim_otp_challenge_attempt!(token)
+      session.delete(:pending_2fa)
+      return redirect_to new_session_path, alert: "Too many wrong codes. Sign in again."
+    end
+
     if @pending_user.verify_second_factor(params[:code])
-      @pending_user.clear_otp_challenge!
+      @pending_user.clear_otp_challenge!(token)
       session.delete(:pending_2fa)
       start_new_session_for @pending_user, two_factor: true
       redirect_to after_authentication_url
-    elsif @pending_user.record_otp_challenge_failure!
-      @pending_user.clear_otp_challenge!
+    elsif !@pending_user.reload.otp_challenge_open?(token)
+      @pending_user.clear_otp_challenge!(token)
       session.delete(:pending_2fa)
       redirect_to new_session_path, alert: "Too many wrong codes. Sign in again."
     else
