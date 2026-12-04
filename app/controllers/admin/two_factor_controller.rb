@@ -53,6 +53,9 @@ class Admin::TwoFactorController < Admin::BaseController
 
     if @recovery_codes
       render_recovery_codes
+    elsif @user.otp_enabled? # another submit turned it on first (enable_otp! reloaded the row)
+      session.delete(:pending_otp_secret) # now the live secret: don't keep it in the cookie
+      redirect_to admin_two_factor_path, notice: t("admin.two_factor.flash.already_on")
     else
       redirect_to admin_two_factor_path, alert: t("admin.two_factor.flash.code_mismatch")
     end
@@ -61,8 +64,8 @@ class Admin::TwoFactorController < Admin::BaseController
   # New recovery codes, keeping two-factor on: needs the password and a current code.
   def recovery_codes
     @user = Current.user
-    if @user.otp_enabled? && @user.authenticate(params[:password].to_s) && @user.verify_otp(params[:code])
-      @recovery_codes = @user.generate_recovery_codes!
+    if @user.otp_enabled? && @user.authenticate(params[:password].to_s) && @user.verify_otp(params[:code]) &&
+       (@recovery_codes = @user.generate_recovery_codes!)
       render_recovery_codes
     else
       redirect_to admin_two_factor_path, alert: t("admin.two_factor.flash.wrong_password_or_code_codes_unchanged")

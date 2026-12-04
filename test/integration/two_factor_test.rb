@@ -82,6 +82,24 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_redirect_path two_factor_challenge_path
   end
 
+  test "a login whose challenge was closed while its code was checked gets no session" do
+    enable_two_factor
+    sign_in_with_password
+    code = current_code
+    # A password reset lands while the code is being checked: simulate it by
+    # closing the challenge right after the attempt is claimed.
+    user_class = User
+    original = user_class.instance_method(:claim_otp_challenge_attempt!)
+    user_class.define_method(:claim_otp_challenge_attempt!) { |t| original.bind_call(self, t).tap { clear_otp_challenge! } }
+    assert_no_difference -> { Session.count } do
+      post two_factor_challenge_path, params: { code: code }
+    end
+    assert_redirect_path new_session_path
+    assert_nil cookies[:session_id].presence
+  ensure
+    user_class.define_method(:claim_otp_challenge_attempt!, original)
+  end
+
   test "too many wrong codes send you back to the password" do
     enable_two_factor
     sign_in_with_password

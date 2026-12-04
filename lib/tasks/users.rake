@@ -10,8 +10,10 @@ namespace :users do
     abort "Usage: bin/rails users:disable_two_factor EMAIL=someone@example.com" if email.empty?
 
     user = User.find_by(email_address: email) or abort "No user with the email address #{email}."
-    user.disable_otp! # doesn't need the encryption keys
-    user.sessions.destroy_all
+    user.with_lock do # a login finishing its second step can't fall in between
+      user.disable_otp! # doesn't need the encryption keys
+      user.sessions.destroy_all
+    end
     puts "Two-factor sign-in is off for #{email}, and its sessions are signed out."
   end
 end

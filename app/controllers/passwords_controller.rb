@@ -27,12 +27,7 @@ class PasswordsController < ApplicationController
       # has_secure_password ignores a blank password on update: without this check an
       # empty form would "succeed" and leave the old password (and this link) working.
       redirect_to edit_password_path(params[:token]), alert: "Use at least #{User::PASSWORD_MIN_LENGTH} characters."
-    elsif confirmation.is_a?(String) && @user.update(password: password, password_confirmation: confirmation)
-      # A reset is often a response to a leak: sign out everywhere.
-      # A reset doesn't touch two-factor: the next sign-in still asks for a
-      # code. Any login half-way through its second step is dropped.
-      @user.sessions.destroy_all
-      @user.clear_otp_challenge!
+    elsif confirmation.is_a?(String) && @user.with_lock { @user.update(password: password, password_confirmation: confirmation) && reset_signed_in_state }
       redirect_to new_session_path, notice: "Password has been reset."
     else
       redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence.presence || "Passwords did not match."
@@ -40,6 +35,17 @@ class PasswordsController < ApplicationController
   end
 
   private
+    # A reset is often a response to a leak: sign out everywhere. Two-factor
+    # stays on (the next sign-in still asks for a code); a login half-way
+    # through its second step is dropped. Runs under the row lock with the
+    # password change, so a login finishing its second step can't fall in
+    # between (TwoFactorChallengesController#create takes the lock too).
+    def reset_signed_in_state
+      @user.sessions.destroy_all
+      @user.clear_otp_challenge!
+      true
+    end
+
     def set_user_by_token
       @user = User.find_by_password_reset_token!(params[:token])
     rescue ActiveSupport::MessageVerifier::InvalidSignature

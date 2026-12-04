@@ -80,7 +80,7 @@ class UserTwoFactorTest < ActiveSupport::TestCase
     old = @user.start_otp_challenge!
     current = @user.start_otp_challenge!
     assert_not @user.claim_otp_challenge_attempt!(old)
-    @user.clear_otp_challenge!(old)
+    @user.consume_otp_challenge!(old)
     assert @user.reload.otp_challenge_open?(current)
   end
 
@@ -110,6 +110,8 @@ class UserTwoFactorTest < ActiveSupport::TestCase
 
   test "turning it off clears the secret and the codes, without reading the secret" do
     @user.generate_recovery_codes!
+    token = @user.start_otp_challenge!
+    @user.claim_otp_challenge_attempt!(token)
     User.connection.execute("UPDATE users SET otp_secret = 'not decryptable' WHERE id = #{@user.id}") # e.g. the keys were lost
     fresh = User.find(@user.id) # holds the undecryptable ciphertext, as after lost keys
     fresh.disable_otp!
@@ -137,32 +139,45 @@ class UserTwoFactorTest < ActiveSupport::TestCase
     codes = @user.generate_recovery_codes!
     token = @user.start_otp_challenge!
     code = @user.otp.now
+    # Loaded while it was on: these copies only pass the in-memory checks, so
+    # it's the database-side ones (turned off meanwhile) that must refuse.
+    stale = -> { User.find(@user.id) }
+    copies = Array.new(4) { stale.call }
     User.where(id: @user.id).update_all(otp_enabled: false) # off, columns left behind
-    @user.reload
-    assert_not @user.verify_otp(code)
-    assert_not @user.verify_and_consume_recovery_code!(codes.first)
-    assert_not @user.claim_otp_challenge_attempt!(token)
-    assert_not @user.otp_challenge_open?(token)
-    assert_not @user.clear_otp_challenge!(token)
+    before = User.find(@user.id).attributes.slice("otp_last_used_at", "otp_recovery_codes", "otp_challenge_failures", "otp_challenge_digest")
+
+    assert_not copies[0].verify_otp(code)
+    assert_not copies[1].verify_and_consume_recovery_code!(codes.first)
+    assert_not copies[2].claim_otp_challenge_attempt!(token)
+    assert_not copies[3].consume_otp_challenge!(token)
+    assert_nil copies[0].generate_recovery_codes!
+    assert_equal before, User.find(@user.id).attributes.slice(*before.keys), "nothing written"
+    assert_not @user.reload.otp_challenge_open?(token)
   end
 
   test "recovery codes: anything not shaped like one is refused without a lookup" do
     @user.generate_recovery_codes!
+    calls = 0
+    original = BCrypt::Password.method(:new)
+    BCrypt::Password.define_singleton_method(:new) { |*args| calls += 1; original.call(*args) }
     [ nil, "", "123456", "short", "x" * 11, "abc!defghi", [ "a" ], { "a" => 1 } ].each do |c|
       assert_not @user.verify_and_consume_recovery_code!(c), c.inspect
     end
+    assert_equal 0, calls, "no bcrypt comparison for input that can't be a recovery code"
+  ensure
+    BCrypt::Password.singleton_class.send(:remove_method, :new)
   end
 
   test "a login finishes only if its challenge is still there to close" do
     token = @user.start_otp_challenge!
     assert @user.claim_otp_challenge_attempt!(token)
     @user.clear_otp_challenge! # e.g. a password reset while the code was being checked
-    assert_not @user.clear_otp_challenge!(token)
+    assert_not @user.consume_otp_challenge!(token)
 
     token = @user.start_otp_challenge!
-    assert @user.clear_otp_challenge!(token)
-    assert_not @user.clear_otp_challenge!(token), "a second request with another valid code"
-    assert_not @user.clear_otp_challenge!(""), "a blank token closes nothing"
+    assert @user.consume_otp_challenge!(token)
+    assert_not @user.consume_otp_challenge!(token), "a second request with another valid code"
+    assert_not @user.consume_otp_challenge!(""), "a blank token closes nothing"
   end
 
   test "enable_otp! refuses a blank secret and a second turn-on" do
@@ -171,10 +186,11 @@ class UserTwoFactorTest < ActiveSupport::TestCase
     assert_not @user.reload.otp_enabled?
 
     secret = ROTP::Base32.random
+    stale = User.find(@user.id) # loaded while it was off, like a second submit
     assert @user.enable_otp!(secret, ROTP::TOTP.new(secret).now)
     first = @user.reload.otp_recovery_codes
     other = ROTP::Base32.random
-    assert_nil User.find(@user.id).enable_otp!(other, ROTP::TOTP.new(other).now), "already on"
+    assert_nil stale.enable_otp!(other, ROTP::TOTP.new(other).now) { flunk "the block must not run" }, "already on"
     assert_equal first, @user.reload.otp_recovery_codes
     assert_equal secret, @user.otp_secret
   end

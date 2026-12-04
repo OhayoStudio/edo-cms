@@ -37,9 +37,12 @@ class TwoFactorChallengesController < ApplicationController
       session.delete(:pending_2fa)
       # Only the request that closes this login's challenge gets a session: not
       # a second one carrying another valid code, nor one still checking its
-      # code while a password reset closed the challenge.
-      if @pending_user.clear_otp_challenge!(token)
-        start_new_session_for @pending_user, two_factor: true
+      # code while a password reset closed the challenge. Under the row lock,
+      # so a reset (which takes it too) can't fall between the two steps.
+      signed_in = @pending_user.with_lock do
+        @pending_user.consume_otp_challenge!(token) && start_new_session_for(@pending_user, two_factor: true)
+      end
+      if signed_in
         redirect_to after_authentication_url
       else
         redirect_to new_session_path, alert: "Sign in again."

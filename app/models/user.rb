@@ -99,10 +99,16 @@ class User < ApplicationRecord
                    otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0)
   end
 
-  # Replace the recovery codes, returning the plain text to show once.
+  # Replace the recovery codes, returning the plain text to show once, or nil
+  # when two-factor was turned off meanwhile (the hashing is slow; the write
+  # is conditional, so codes never land on a disabled account).
   def generate_recovery_codes!
     plain = new_recovery_codes
-    update!(otp_recovery_codes: hash_recovery_codes(plain))
+    hashes = hash_recovery_codes(plain)
+    return nil unless User.where(id: id, otp_enabled: true).update_all(otp_recovery_codes: hashes, updated_at: Time.current) == 1
+
+    self.otp_recovery_codes = hashes
+    clear_attribute_changes([ :otp_recovery_codes ])
     plain
   end
 
@@ -163,19 +169,20 @@ class User < ApplicationRecord
         .update_all("otp_challenge_failures = otp_challenge_failures + 1") == 1
   end
 
-  # Close the login's second step. With no token, whichever is open (a
-  # password reset). With a token, only that login's, and only while
-  # two-factor is on: true when this call closed it. A login finishes only
-  # if it does, so a challenge a password reset or a parallel request has
-  # closed in the meantime can't still open a session.
-  def clear_otp_challenge!(token = nil)
-    scope = User.where(id: id)
-    unless token.nil?
-      return false unless token.is_a?(String) && token.present?
+  # Close this login's challenge, only while two-factor is on: true when this
+  # call closed it. A login finishes only if it does (under the row lock, see
+  # TwoFactorChallengesController#create), so a challenge that a password
+  # reset or a parallel request closed in the meantime can't open a session.
+  def consume_otp_challenge!(token)
+    return false unless token.is_a?(String) && token.present?
 
-      scope = scope.where(otp_enabled: true, otp_challenge_digest: Digest::SHA256.hexdigest(token))
-    end
-    scope.update_all(otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0) == 1
+    User.where(id: id, otp_enabled: true, otp_challenge_digest: Digest::SHA256.hexdigest(token))
+        .update_all(otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0) == 1
+  end
+
+  # Close whichever challenge is open (a password reset).
+  def clear_otp_challenge!
+    update_columns(otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0)
   end
 
   private
