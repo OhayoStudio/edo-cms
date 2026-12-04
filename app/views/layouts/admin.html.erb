@@ -16,8 +16,8 @@
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= stylesheet_link_tag "theme", "data-turbo-track": "reload" %>
-    <%= stylesheet_link_tag "lexxy" %>
-    <%= javascript_importmap_tags %>
+    <%= stylesheet_link_tag "lexxy", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags "admin" %>
     <script>
       function applyTheme() {
         const theme = localStorage.getItem('theme') || 'light';

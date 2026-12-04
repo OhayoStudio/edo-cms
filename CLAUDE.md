@@ -3,7 +3,7 @@
 ## Commands
 
 ```bash
-# Development server (port 3005) + CSS watcher
+# Development server (port 3107, set in Procfile.dev) + CSS watcher
 bin/dev
 ```
 

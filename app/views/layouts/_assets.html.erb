@@ -1,10 +1,23 @@
 <%# Fonts, stylesheets, JS and the theme script shared by the full and bare layouts. %>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<%# Latin fonts only, in the weights the site uses: this stylesheet blocks
+    rendering, so text never swaps font after the first paint, and it is small.
+    Noto Sans JP is not loaded: nothing uses `font-jp`, and its stylesheet alone
+    is ~150 KB (one @font-face per unicode-range slice and weight), which held
+    back the first paint. If your fork uses `font-jp`, load Noto Sans JP without
+    blocking (e.g. a small script that appends its <link> once, by id; a
+    media="print" link flipped by onload would be re-appended by Turbo's head
+    merge on every visit). Japanese text otherwise renders in the system font. %>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
 <%= stylesheet_link_tag "theme", "data-turbo-track": "reload" %>
-<%= stylesheet_link_tag "lexxy" %>
+<%# Styles for rendered article bodies only: lexxy.css would also pull in the
+    editor's styles (~34 KB, through an @import: one more round trip before the
+    first paint). lexxy-content.css reads its colours from lexxy-variables.css.
+    Tracked, like the admin's lexxy.css, so crossing between the public site and
+    the admin reloads the page and the admin's editor boots normally. %>
+<%= stylesheet_link_tag "lexxy-variables", "lexxy-content", "data-turbo-track": "reload" %>
 <%= javascript_importmap_tags %>
 <script>
   // Prevent Flash Of Wrong Theme (FOWT) and ensure correct theme on Turbo navigation

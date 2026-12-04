@@ -51,4 +51,22 @@ class SettingsHelperTest < ActionView::TestCase
 
     assert_equal [ :twitter, :github, :rss ], social_links.map { |l| l[:key] }
   end
+
+  test "cms_logo_tag serves a 192px-tall WebP of a raster logo, keeping a wide logo's width" do
+    @setting.logo_light.attach(io: file_fixture("logo-wide.png").open, filename: "logo.png", content_type: "image/png")
+    html = cms_logo_tag(@setting.logo_light, alt: "Logo", class: "h-16")
+    assert_includes html, "/rails/active_storage/representations/"
+    assert_includes html, 'alt="Logo"'
+
+    image = MiniMagick::Image.read(@setting.logo_light.variant(resize_to_limit: [ nil, 192 ], format: :webp).processed.download)
+    assert_equal "WEBP", image.type
+    assert_equal [ 600, 120 ], image.dimensions # never upscaled, never narrowed
+  end
+
+  test "cms_logo_tag serves an SVG logo as uploaded" do
+    @setting.logo_light.attach(io: File.open(Rails.root.join("public/icon.svg")), filename: "logo.svg", content_type: "image/svg+xml")
+    html = cms_logo_tag(@setting.logo_light, alt: "Logo")
+    assert_includes html, "/rails/active_storage/blobs/"
+    assert_not_includes html, "/representations/"
+  end
 end

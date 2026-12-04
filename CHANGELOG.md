@@ -4,6 +4,14 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — faster first load
+
+- **Editor off public pages**: the Lexxy editor (`lexxy.js` + Active Storage JS, ~335 KB gzipped) was modulepreloaded on every page. It now loads through a new `admin` entry point (`app/javascript/admin.js`, `javascript_importmap_tags "admin"` in the admin layout); public pages render the saved HTML without it.
+- **Article styles**: public pages link `lexxy-variables.css` + `lexxy-content.css` instead of `lexxy.css`, which also pulled in the editor's styles through an `@import`. Both layouts track their Lexxy styles (`data-turbo-track: reload`), so moving between the site and the admin reloads the page and the editor boots normally.
+- **Web fonts**: the render-blocking Google Fonts stylesheet no longer includes Noto Sans JP (it took the stylesheet from under 1 KB to 152 KB gzipped, and nothing uses `font-jp`) or weight 300 (unused). If your fork uses `font-jp`, see the comment in `layouts/_assets.html.erb` for loading it without blocking.
+- **Header logos**: `cms_logo_tag` serves a 192 px-tall WebP variant of a raster logo instead of the original upload (both the light and dark logos are downloaded); SVGs are served as uploaded.
+- **Dev port**: `CLAUDE.md` and `bin/dev`'s fallback now say 3107, the port `Procfile.dev` binds.
+
 ## 2026-12 — author page privacy, password reset, deploy config
 
 - **Privacy**: the public author page (`/authors/:id` and `.json`) showed the author's email, status, role and `deleted_at`. They are removed; a deleted author answers 404. The JSON no longer crashes for an author without an avatar.
