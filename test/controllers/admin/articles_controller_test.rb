@@ -26,4 +26,27 @@ class Admin::ArticlesControllerTest < ActionDispatch::IntegrationTest
     patch admin_article_path(article), params: { article: { language: "ja_en" } }
     assert_equal "ja_en", article.reload.language
   end
+
+  test "a keyword spelled differently from an existing tag reuses that tag" do
+    sign_in
+    article = articles(:article_published_tech)
+    existing = Tag.create!(name: "travel notes")
+    assert_no_difference -> { Tag.count } do
+      patch admin_article_path(article), params: { article: { meta_keywords: "Travel Notes, travel notes" } }
+    end
+    assert_equal [ existing ], article.reload.tags.to_a
+  end
+
+  test "a keyword that gives no slug is skipped; once the tag exists it is found by name" do
+    sign_in
+    article = articles(:article_published_tech)
+    assert_no_difference -> { Tag.count } do
+      patch admin_article_path(article), params: { article: { meta_keywords: "旅の記録" } }
+    end
+    assert_empty article.reload.tags
+
+    tag = Tag.create!(name: "旅の記録", slug: "travel-journal")
+    patch admin_article_path(article), params: { article: { meta_keywords: "旅の記録" } }
+    assert_equal [ tag ], article.reload.tags.to_a
+  end
 end
