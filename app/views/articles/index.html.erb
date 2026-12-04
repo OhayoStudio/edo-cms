@@ -33,9 +33,9 @@
       <%= listing_name %>
     </h1>
     <div class="hidden sm:block text-right pb-1.5">
-      <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-sage-deep mb-1">The archive</div>
+      <div class="font-mono text-[11px] tracking-[0.18em] uppercase text-sage-deep mb-1"><%= t("site.articles.archive") %></div>
       <div class="font-serif text-sm text-ink dark:text-gray-300">
-        <%= @articles.total_count %> entries
+        <%= t("site.articles.count", count: @articles.total_count) %>
       </div>
     </div>
   </header>
@@ -46,7 +46,7 @@
       <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
       </svg>
-      <%= @category ? @category.name : "Categories" %>
+      <%= @category ? @category.name : t("nav.primary.categories") %>
     </button>
     <div data-dropdown-target="menu" class="hidden absolute mt-1 w-full rounded-md shadow-lg bg-white z-10">
       <div class="py-1" role="menu" aria-orientation="vertical">
@@ -69,7 +69,7 @@
           <%= render "articles/article_list_item", article: article, number: total - offset - i %>
         <% end %>
       <% else %>
-        <p class="text-center my-10 dark:text-gray-300">No articles found.</p>
+        <p class="text-center my-10 dark:text-gray-300"><%= t("site.articles.none") %></p>
       <% end %>
 
       <%# Pagination — kaminari, restyled to match the magazine feel %>
@@ -81,18 +81,19 @@
     <%# ─── Sidebar: search + categories ─────────────────────────────── %>
     <aside class="pt-1">
       <%# Search %>
-      <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-sage-deep mb-2.5">Search</div>
+      <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-sage-deep mb-2.5"><%= t("site.articles.search") %></div>
       <%= form_with url: articles_path, method: :get, class: "flex mb-9" do |f| %>
         <%= f.text_field :search,
               value: params[:search],
-              placeholder: "Search stories",
+              placeholder: t("site.articles.search_placeholder"),
+              aria: { label: t("site.articles.search_placeholder") },
               class: "flex-1 px-3.5 py-2.5 lora text-sm bg-white border border-rule border-r-0 outline-none focus:border-sage-deep dark:bg-ink-soft dark:border-ink-soft dark:text-gray-200" %>
-        <%= f.submit "Go",
+        <%= f.submit t("site.articles.search_go"),
               class: "px-4 font-mono text-[10px] tracking-[0.18em] uppercase bg-sage-deep text-cream-soft border border-sage-deep hover:bg-ink-soft cursor-pointer" %>
       <% end %>
 
       <%# Categories list %>
-      <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-sage-deep mb-2.5">Categories</div>
+      <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-sage-deep mb-2.5"><%= t("nav.primary.categories") %></div>
       <div class="flex flex-col">
         <% @categories.each do |category| %>
           <%= link_to category_path(category.slug),

@@ -12,10 +12,16 @@ en:
     formats:
       short_month: "%d %b %Y"   # "01 Apr 2026"
       long_month:  "%B %d, %Y"  # "April 01, 2026"
+      eyebrow:     "%b %-d, %Y"
+      long_day:    "%B %-d, %Y"
+      month_year:  "%b %Y"
   time:
     formats:
       short_month: "%d %b %Y"
       long_month:  "%B %d, %Y"
+      eyebrow:     "%b %-d, %Y"
+      long_day:    "%B %-d, %Y"
+      month_year:  "%b %Y"
 
   views:
     pagination:

@@ -198,6 +198,7 @@ ja:
       section_translations: "翻訳"
       tagline_ph: "サイト名の横に表示される短い一文"
       meta_description_ph: "SEO・ソーシャルプレビュー用のサイト既定メタディスクリプション"
+      site_text_per_language_hint: "タグラインとメタディスクリプションは全言語共通です。言語ごとに変える場合は、下の「翻訳」で site.tagline と site.meta_description を入力してください。そちらがその言語で優先されます。"
       theme_lede: "サイト全体で使用される CSS カスタムプロパティを制御します。空欄の場合は既定値が使用されます。"
       nav_lede: "1 行に 1 つのキー。ラベルと URL は下のレジストリから取得され、自動的に翻訳・ロケール付与されます。"
       available_keys: "利用可能なキー:"

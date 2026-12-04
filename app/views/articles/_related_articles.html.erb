@@ -19,10 +19,10 @@
       <%# Section header %>
       <div class="flex items-baseline justify-between pb-6 mb-10 border-b border-rule dark:border-ink-soft">
         <h2 class="lora font-medium text-3xl md:text-4xl lg:text-[40px] tracking-[-0.015em] text-ink dark:text-gray-200 m-0">
-          You might also like
+          <%= t("site.articles.related") %>
         </h2>
         <span class="hidden sm:inline font-mono text-[11px] tracking-[0.18em] uppercase text-sage-deep dark:text-rule">
-          <%= related.size %> stories
+          <%= t("site.articles.related_count", count: related.size) %>
         </span>
       </div>
 
@@ -50,7 +50,7 @@
               <% end %>
 
               <div class="font-mono text-[10px] tracking-[0.18em] uppercase text-gray-500 dark:text-gray-400 mb-2">
-                <%= r.published_at.strftime("%b %-d, %Y") if r.published_at %>
+                <%= l(r.published_at.to_date, format: :eyebrow) if r.published_at %>
               </div>
 
               <h3 class="lora font-medium text-xl md:text-[22px] leading-[1.2] tracking-[-0.01em] text-ink dark:text-gray-200 mb-2.5 text-balance group-hover:text-sage-deep dark:group-hover:text-rule transition-colors">

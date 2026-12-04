@@ -18,11 +18,11 @@
       <% end %>
       <% if s.respond_to?(:published_at) && s.published_at %>
         <span class="opacity-60">·</span>
-        <span><%= s.published_at.strftime("%b %-d, %Y") %></span>
+        <span><%= l(s.published_at.to_date, format: :eyebrow) %></span>
       <% end %>
       <% if s.respond_to?(:reading_time) && s.reading_time.present? %>
         <span class="opacity-60">·</span>
-        <span><%= s.reading_time %> min read</span>
+        <span><%= t("site.articles.reading_time", count: s.reading_time) %></span>
       <% end %>
     </div>
 

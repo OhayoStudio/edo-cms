@@ -4,6 +4,14 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — public site in the reader's language
+
+- **Japanese pages read in Japanese**: the homepage, About, Colophon, article list and pages, related articles and videos had their labels hard-coded in English ("The archive", "Search articles", "Recently published", counts, the newsletter box, the feed callout…). They now come from `config/locales/views/site.{en,ja}.yml`; page titles reuse the nav labels (`nav.primary.*`), so they match the menu and follow its overrides. English copy is unchanged.
+- **Page titles**: `/videos`, `/tags` and `/categories` set their `<title>` from the nav labels with `set_meta_tags`; their `content_for :title` was never read by the public layout, so they had no page title at all.
+- **Dates follow the locale**: `strftime` in the public views is replaced by `l(date, format: …)` (new `eyebrow`, `long_day` and `month_year` formats), so `/ja` shows 2026年4月1日 instead of Apr 1, 2026.
+- **Tagline and site description per language**: `site.tagline` and `site.meta_description` are editable per language in Settings → Translations. For each language the order is: that Translations entry, then the Tagline / Meta description fields in Settings (every language), then `config/locales` (blank in the template), then the site name (description only). Use the new `site_tagline` helper instead of `cms_setting.tagline`.
+- **Video thumbnails**: a video saved with "use the YouTube thumbnail" has no image when that download failed, and the homepage and `/videos` crashed on it. `Video#thumbnail_url` now falls back to YouTube's own thumbnail.
+
 ## 2026-12 — tag slugs
 
 Needs `db:migrate` (creates `friendly_id_slugs` and records every current tag slug).

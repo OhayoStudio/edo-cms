@@ -6,10 +6,16 @@ ja:
     formats:
       short_month: "%Y年%-m月%-d日"   # 2026年4月1日
       long_month:  "%Y年%-m月%-d日"
+      eyebrow:     "%Y年%-m月%-d日"
+      long_day:    "%Y年%-m月%-d日"
+      month_year:  "%Y年%-m月"
   time:
     formats:
       short_month: "%Y年%-m月%-d日"
       long_month:  "%Y年%-m月%-d日"
+      eyebrow:     "%Y年%-m月%-d日"
+      long_day:    "%Y年%-m月%-d日"
+      month_year:  "%Y年%-m月"
 
   views:
     pagination:

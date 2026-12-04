@@ -32,8 +32,28 @@ module MetaTagsHelper
     path.chomp("/")
   end
 
+  # Site description for the current language, in this order:
+  #   1. Admin → Settings → Translations, site.meta_description for this language
+  #   2. Admin → Settings → Meta description (one text for every language)
+  #   3. site.meta_description in config/locales (blank in the template)
+  #   4. the site name
   def default_meta_description
-    cms_setting.meta_description.presence || site_name
+    per_language_site_text("meta_description", cms_setting.meta_description) || site_name
+  end
+
+  # Same order as default_meta_description, without the last step: a site
+  # with no tagline anywhere shows none.
+  def site_tagline
+    per_language_site_text("tagline", cms_setting.tagline)
+  end
+
+  # The override is read straight off the setting, not through t(), so a
+  # fork that puts its own default in config/locales doesn't hide the
+  # Settings field.
+  def per_language_site_text(key, setting_value)
+    cms_setting.translation_overrides.dig(I18n.locale.to_s, "site.#{key}").presence ||
+      setting_value.presence ||
+      t("site.#{key}", default: "").presence
   end
 
   # Meta description fallback chain:

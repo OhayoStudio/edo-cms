@@ -1,13 +1,13 @@
 <% content_for :head do %>
   <% set_meta_tags(
-       title:     "Colophon",
+       title:     t("nav.primary.colophon"),
        canonical: colophon_url,
-       og: { title: "Colophon | #{site_name}", url: colophon_url }
+       og: { title: "#{t("nav.primary.colophon")} | #{site_name}", url: colophon_url }
      ) %>
   <%= render "shared/json_ld", schema: {
         "@context"  => "https://schema.org",
         "@type"     => "WebPage",
-        "name"      => "Colophon",
+        "name"      => t("nav.primary.colophon"),
         "url"       => colophon_url,
         "isPartOf"  => { "@id" => "#{site_url}/#website" },
         "publisher" => schema_publisher
@@ -21,16 +21,16 @@
 
     <div class="px-6 md:px-8 py-4 md:py-5 border-b border-ink flex justify-between items-center font-mono text-[10px] md:text-[10.5px] uppercase tracking-[0.22em]">
       <span class="text-ink"><%= site_name %></span>
-      <span class="text-sage-deep">Updated <%= I18n.l(@colophon.updated_at.to_date, format: "%b %Y") rescue "" %></span>
+      <span class="text-sage-deep"><%= t("site.colophon.updated", date: l(@colophon.updated_at.to_date, format: :month_year)) %></span>
     </div>
 
     <div class="px-6 md:px-12 lg:px-16 py-10 md:py-14">
       <h1 class="font-serif font-medium text-[64px] sm:text-[88px] md:text-[120px] lg:text-[132px] tracking-[-0.035em] leading-[0.92] text-ink m-0">
-        Colophon
+        <%= t("nav.primary.colophon") %>
       </h1>
-      <% if cms_setting.tagline.present? %>
+      <% if site_tagline.present? %>
         <p class="font-serif italic text-base md:text-[22px] leading-[1.35] tracking-[-0.005em] text-sage-deep mt-3 md:mt-4 max-w-[480px] m-0">
-          <%= cms_setting.tagline %>
+          <%= site_tagline %>
         </p>
       <% end %>
     </div>
@@ -49,17 +49,17 @@
   <a href="<%= feed_path %>"
      class="block border border-ink bg-cream-soft p-7 md:p-8 hover:bg-cream-soft transition-colors">
     <div class="flex justify-between items-baseline pb-3.5 mb-[18px] border-b border-ink font-mono text-[10px] md:text-[10.5px] uppercase tracking-[0.22em] text-ink opacity-70">
-      <span>Subscribe by feed</span>
+      <span><%= t("site.colophon.feed_eyebrow") %></span>
       <span>RSS / Atom</span>
     </div>
     <h3 class="font-serif font-medium text-[28px] md:text-[36px] tracking-[-0.02em] leading-[1.05] m-0 mb-2.5 text-ink">
-      Read it in your reader.
+      <%= t("site.colophon.feed_title") %>
     </h3>
     <p class="font-serif italic text-[14px] leading-[1.55] text-ink/85 m-0 mb-[18px]">
-      Every story, every video. No tracking, no email needed.
+      <%= t("site.colophon.feed_body") %>
     </p>
     <div class="pt-3.5 border-t border-ink flex justify-between font-mono text-[11px] uppercase tracking-[0.18em] text-ink opacity-80">
-      <span>Add to feed reader</span>
+      <span><%= t("site.colophon.feed_cta") %></span>
       <span>→</span>
     </div>
   </a>
@@ -67,7 +67,7 @@
 
 <div class="max-w-[1200px] mx-auto px-5 md:px-16 lg:px-20 pb-12">
   <div class="border-t border-ink pt-5 flex justify-between font-mono text-[10px] uppercase tracking-[0.22em] text-gray-500">
-    <span>End of colophon</span>
+    <span><%= t("site.colophon.end") %></span>
     <span><%= site_name %> / <%= Date.current.year %></span>
   </div>
 </div>

@@ -1,0 +1,71 @@
+# Public site strings: homepage, About, Colophon, articles and videos.
+# Editor-written content (articles, categories, tags) stays in the
+# language it was written in; everything around it follows the locale.
+en:
+  site:
+    # Per-language tagline and meta description. Left blank in the
+    # template. The value for the current language, set in
+    # Admin → Settings → Translations, wins over the Tagline and Meta
+    # description fields in Admin → Settings, which apply to every
+    # language. A fork can put its own defaults here; they're used only
+    # when both of those are blank.
+    tagline: ""
+    meta_description: ""
+    home:
+      recent: Recently published
+      all: All
+      videos_eyebrow: Now showing
+      videos_title: Motion pictures, things we liked.
+      all_videos: All videos
+      by_category: Across the rooms
+    about:
+      json_ld_name: "About %{site}"
+      newsletter_eyebrow: By post
+      newsletter_pitch: One letter, when something new goes up.
+      email_label: Enter your email
+      notify_me: Notify me
+      otherwise: Otherwise
+      email: Email
+      latest: Latest stories
+      archive: The archive
+    colophon:
+      updated: "Updated %{date}"
+      feed_eyebrow: Subscribe by feed
+      feed_title: Read it in your reader.
+      feed_body: Every story, every video. No tracking, no email needed.
+      feed_cta: Add to feed reader
+      end: End of colophon
+    articles:
+      archive: The archive
+      count:
+        one: "%{count} entry"
+        other: "%{count} entries"
+      none: No articles found.
+      search: Search
+      search_placeholder: Search articles
+      search_go: Go
+      reading_time: "%{count} min read"
+      reading_time_short: "%{count} min"
+      related: You might also like
+      related_count:
+        one: "%{count} story"
+        other: "%{count} stories"
+    videos:
+      heading_aside: we liked
+      eyebrow: The screening room
+      count:
+        one: "%{count} piece"
+        other: "%{count} pieces"
+      previous: Previous videos
+      archive: The archive
+      archive_count:
+        one: "%{count} entry"
+        other: "%{count} entries"
+      none: No videos found.
+      featured: Featured
+      see_more: See more
+      close: Close
+    tags:
+      none: No tags found.
+    categories:
+      none: No categories found.

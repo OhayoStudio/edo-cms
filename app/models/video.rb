@@ -38,8 +38,14 @@ class Video < ApplicationRecord
         featured_image.variant(:thumb)
     end
 
+    # The uploaded image, else YouTube's own thumbnail. A video saved with
+    # "use the YouTube thumbnail" has no image when that download failed,
+    # and the homepage and /videos used to crash on it.
     def thumbnail_url
-        # get url for featured_image
-        Rails.application.routes.url_helpers.rails_blob_url(featured_image, only_path: true)
+        if featured_image.attached?
+            Rails.application.routes.url_helpers.rails_blob_url(featured_image, only_path: true)
+        elsif youtube_id
+            "https://img.youtube.com/vi/#{youtube_id}/hqdefault.jpg"
+        end
     end
 end

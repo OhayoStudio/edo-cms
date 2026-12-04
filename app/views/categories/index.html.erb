@@ -1,4 +1,6 @@
-<% content_for :title, "Categories" %>
+<% content_for :head do %>
+  <% set_meta_tags(title: t("nav.primary.categories"), canonical: localized_current_url) %>
+<% end %>
 
 <div class="w-full container mx-auto lora p-4">
   <% if notice.present? %>
@@ -12,7 +14,7 @@
         <% end %>
       <% end %>
     <% else %>
-      <p class="text-center my-10">No categories found.</p>
+      <p class="text-center my-10"><%= t("site.categories.none") %></p>
     <% end %>
   </div>
 </div>

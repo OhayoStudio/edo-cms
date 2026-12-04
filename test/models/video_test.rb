@@ -124,6 +124,19 @@ class VideoTest < ActiveSupport::TestCase
            "thumbnail_url ('#{generated_url}') should be a valid Active Storage path."
   end
 
+test "thumbnail_url is the uploaded image when there is one" do
+  assert_match %r{\A/rails/active_storage/blobs/}, @video.thumbnail_url
+end
+
+test "thumbnail_url falls back to the YouTube thumbnail when no image is attached" do
+  video = Video.new(url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+  assert_equal "https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg", video.thumbnail_url
+end
+
+test "thumbnail_url is nil with neither an image nor a YouTube URL" do
+  assert_nil Video.new(url: "https://example.com/clip.mp4").thumbnail_url
+end
+
   def self.cleanup_dummy_image
     FileUtils.rm_f(DUMMY_IMAGE_PATH) if File.exist?(DUMMY_IMAGE_PATH)
   end
