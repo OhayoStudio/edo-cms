@@ -54,10 +54,10 @@
       <nav aria-label="<%= t("nav.a11y.main_nav") %>" class="container px-16 mx-auto flex items-center justify-between">
         <a href="/" class="text-sage-deep dark:text-peach text-lg font-serif flex items-center gap-2 py-4">
           <% if cms_setting.logo_light.attached? %>
-            <%= image_tag cms_setting.logo_light, alt: site_name, class: "h-16 w-auto block dark:hidden" %>
+            <%= cms_logo_tag cms_setting.logo_light, alt: site_name, class: "h-16 w-auto block dark:hidden" %>
           <% end %>
           <% if cms_setting.logo_dark.attached? %>
-            <%= image_tag cms_setting.logo_dark, alt: site_name, class: "h-16 w-auto hidden dark:block" %>
+            <%= cms_logo_tag cms_setting.logo_dark, alt: site_name, class: "h-16 w-auto hidden dark:block" %>
           <% end %>
           <span><%= site_name %></span>
         </a>
@@ -84,10 +84,10 @@
         <div>
           <a href="/" class="text-sage-deep dark:text-peach text-lg font-serif flex items-center gap-2">
             <% if cms_setting.logo_light.attached? %>
-              <%= image_tag cms_setting.logo_light, alt: site_name, class: "h-10 w-auto block dark:hidden" %>
+              <%= cms_logo_tag cms_setting.logo_light, alt: site_name, class: "h-10 w-auto block dark:hidden" %>
             <% end %>
             <% if cms_setting.logo_dark.attached? %>
-              <%= image_tag cms_setting.logo_dark, alt: site_name, class: "h-10 w-auto hidden dark:block" %>
+              <%= cms_logo_tag cms_setting.logo_dark, alt: site_name, class: "h-10 w-auto hidden dark:block" %>
             <% end %>
             <span><%= site_name %></span>
           </a>

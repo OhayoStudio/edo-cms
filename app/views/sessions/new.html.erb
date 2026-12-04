@@ -24,7 +24,10 @@
         </p>
       <% end %>
 
-      <%= form_with url: session_url, class: "space-y-4" do |form| %>
+      <%# Not a Turbo submit: a login crosses into the admin layout, whose tracked
+          assets differ, so Turbo would fetch the admin page, discard it and load
+          it again (losing any flash on the way). %>
+      <%= form_with url: session_url, data: { turbo: false }, class: "space-y-4" do |form| %>
         <div>
           <%= form.label :email_address, "Email", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
           <%= form.email_field :email_address,

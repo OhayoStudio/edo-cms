@@ -130,4 +130,14 @@ module SettingsHelper
     scheme = host.match?(/\A(localhost|127\.|192\.168\.|10\.)|:\d+\z/) ? "http" : "https"
     "#{scheme}://#{host}/script.js"
   end
+
+  # The header logos, shown at most 64px tall (h-16): a WebP 192px tall (3× for
+  # sharp screens; only the height is limited, so a wide wordmark stays sharp)
+  # instead of the uploaded original, which can be a 100+ KB PNG. Both the light
+  # and the dark logo are downloaded (CSS hides one), so the size counts twice.
+  # SVGs and other non-variable images are served as uploaded.
+  def cms_logo_tag(attachment, **options)
+    source = attachment.variable? ? attachment.variant(resize_to_limit: [ nil, 192 ], format: :webp) : attachment
+    image_tag source, **options
+  end
 end

@@ -51,4 +51,35 @@ class SettingsHelperTest < ActionView::TestCase
 
     assert_equal [ :twitter, :github, :rss ], social_links.map { |l| l[:key] }
   end
+
+  # The variant cms_logo_tag links to, decoded from its src.
+  def logo_variant_from(html)
+    src = html[/src="([^"]+)"/, 1]
+    assert_includes src, "/rails/active_storage/representations/"
+    variation_key = src.split("/")[-2]
+    @setting.logo_light.variant(ActiveStorage::Variation.decode(variation_key).transformations)
+  end
+
+  test "cms_logo_tag limits a raster logo to 192px tall as WebP, keeping its proportions" do
+    @setting.logo_light.attach(io: file_fixture("logo-tall.png").open, filename: "logo.png", content_type: "image/png")
+    html = cms_logo_tag(@setting.logo_light, alt: "Logo", class: "h-16")
+    assert_includes html, 'alt="Logo"'
+
+    image = MiniMagick::Image.read(logo_variant_from(html).processed.download)
+    assert_equal "WEBP", image.type
+    assert_equal [ 480, 192 ], image.dimensions # 1000x400 scaled by height only
+  end
+
+  test "cms_logo_tag never upscales or narrows a short wide logo" do
+    @setting.logo_light.attach(io: file_fixture("logo-wide.png").open, filename: "logo.png", content_type: "image/png")
+    image = MiniMagick::Image.read(logo_variant_from(cms_logo_tag(@setting.logo_light, alt: "Logo")).processed.download)
+    assert_equal [ 600, 120 ], image.dimensions
+  end
+
+  test "cms_logo_tag serves an SVG logo as uploaded" do
+    @setting.logo_light.attach(io: File.open(Rails.root.join("public/icon.svg")), filename: "logo.svg", content_type: "image/svg+xml")
+    html = cms_logo_tag(@setting.logo_light, alt: "Logo")
+    assert_includes html, "/rails/active_storage/blobs/"
+    assert_not_includes html, "/representations/"
+  end
 end
