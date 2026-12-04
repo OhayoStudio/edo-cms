@@ -11,7 +11,7 @@
         <%= admin_icon(:eye) %>
       <% end %>
       <% if article.published? %>
-        <%= link_to article.title, article_path(article), target: "_blank", rel: "noopener",
+        <%= link_to article.title, article_path(article, locale: article.primary_locale), target: "_blank", rel: "noopener",
               class: "truncate hover:underline", title: t("admin.articles.open_published") %>
       <% else %>
         <span class="truncate"><%= article.title %></span>

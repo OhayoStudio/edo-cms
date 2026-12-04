@@ -11,7 +11,10 @@ Needs `db:migrate` (`articles.language`, default `"en"`). After migrating, set t
 - **Articles have a language**: `en`, `ja`, or `ja_en` (a Japanese body followed by an English version), chosen in the admin form (`Article::LANGUAGES`).
 - **Canonical and metadata**: every locale serves the same body, so an article's canonical URL is the page in its own (primary) language. JSON-LD `inLanguage` and `og:locale` follow the article instead of a hard-coded `"en"`, and article pages drop the per-locale hreflang alternates. The sitemap lists each article once, under its canonical URL.
 - **Listings follow the reader**: `Article.readable_in(locale)` and `Story.readable_in(locale)` keep the articles written in the reader's language plus bilingual ones. Used by the articles index and search, category and tag pages, the homepage stories (including the latest per category), the RSS feed (whose `<language>` now matches), related articles, About and the category counts. An article still opens from either locale.
-- **Tag pages**: listed in the sitemap, and given hreflang alternates, only in the locales where they group readable articles.
+- **Tag and category pages**: listed in the sitemap only in the locales where they have readable articles (tags: where they group several), with hreflang alternates only for locales where they list something.
+- **Article page**: an article opened in another locale than its own language marks its title and body with `lang` (screen readers, line breaking).
+- **Feed links**: About and the colophon link to the locale's feed (`feed_path`) instead of `/feed`.
+- **Admin**: the article list and the Pinterest pins link to an article's canonical (own-language) URL.
 
 ## 2026-12 — faster first load
 

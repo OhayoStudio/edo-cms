@@ -124,4 +124,20 @@ class SitemapsControllerTest < ActionDispatch::IntegrationTest
     assert_includes paths, "/ja/articles/#{article.slug}"
     assert_not_includes paths, "/en/articles/#{article.slug}"
   end
+
+  test "a bilingual article is listed once, under its primary language" do
+    article = articles(:article_published_tech)
+    article.update!(language: "ja_en")
+    paths = sitemap_paths
+    assert_equal 1, paths.count { |p| p.end_with?("/articles/#{article.slug}") }
+    assert_includes paths, "/ja/articles/#{article.slug}"
+  end
+
+  test "a category page is listed only in the locales where it has readable articles" do
+    category = articles(:article_published_tech).category
+    Article.published.where(category: category).update_all(language: "en")
+    paths = sitemap_paths
+    assert_includes paths, "/en/categories/#{category.slug}"
+    assert_not_includes paths, "/ja/categories/#{category.slug}"
+  end
 end

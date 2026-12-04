@@ -69,7 +69,7 @@
           <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-sage-deep mb-3.5">Otherwise</div>
           <% [
             [ "Email", cms_setting.contact_email, "mailto:#{cms_setting.contact_email}" ],
-            [ "RSS",   "/feed", "/feed" ]
+            [ "RSS",   feed_path, feed_path ]
           ].each_with_index do |(label, value, href), i| %>
             <a href="<%= href %>" class="flex justify-between py-2.5 font-mono text-[11px] <%= 'border-t border-rule' if i > 0 %> hover:text-sage-deep transition-colors group">
               <span class="text-gray-500"><%= label %></span>

@@ -4,8 +4,9 @@ class StoriesController < ApplicationController
     # preload(:storyable) avoids an N+1 when the story partials read
     # story.storyable for both rendering and the fragment cache key.
     @top_story = Story.published.readable_in(I18n.locale).recent.with_slug.top.preload(:storyable).first
-    @recent_stories = Story.published.readable_in(I18n.locale).recent.with_slug.preload(:storyable).to_a
-    @recent_stories = (@recent_stories - [ @top_story ]).first(6) if @top_story.present?
+    recent = Story.published.readable_in(I18n.locale).recent.with_slug
+    recent = recent.where.not(id: @top_story.id) if @top_story
+    @recent_stories = recent.limit(6).preload(:storyable).to_a
     @videos = Video.joins(:story).where(stories: { is_published: true }).order("stories.published_at desc").limit(3)
 
     # Most-recent published Article-story per category in a single query

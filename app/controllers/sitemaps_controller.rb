@@ -68,8 +68,16 @@ class SitemapsController < ApplicationController
       add.call(lastmod: video.updated_at, changefreq: "monthly", priority: 0.7) { |l| video_path(video, locale: l) }
     end
 
-    Category.active.not_deleted.select(:id, :slug, :updated_at).find_each do |category|
-      add.call(lastmod: category.updated_at, changefreq: "weekly", priority: 0.6) { |l| category_path(category, locale: l) }
+    # A category page lists only the articles its reader can read, so it is
+    # listed only in the locales where it has some.
+    category_locales = Hash.new { |h, k| h[k] = [] }
+    I18n.available_locales.each do |l|
+      Article.published.readable_in(l).distinct.pluck(:category_id).each { |id| category_locales[id] << l }
+    end
+    Category.active.not_deleted.where(id: category_locales.keys).select(:id, :slug, :updated_at).find_each do |category|
+      add.call(locales: category_locales[category.id], lastmod: category.updated_at, changefreq: "weekly", priority: 0.6) do |l|
+        category_path(category, locale: l)
+      end
     end
 
     # A tag with one article is that article's listing again; only tags

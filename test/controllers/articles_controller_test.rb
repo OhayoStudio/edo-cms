@@ -187,4 +187,72 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[ja en], json_ld_article["inLanguage"]
     assert_select "link[rel=canonical][href=?]", article_url(@article, locale: :ja)
   end
+
+  test "the homepage lists the reader's language plus bilingual articles" do
+    Video.find_each do |video|
+      next if video.featured_image.attached?
+      video.featured_image.attach(io: file_fixture("logo-wide.png").open, filename: "thumb.png", content_type: "image/png")
+    end
+    ja = create_article(language: "ja", slug: "ja-on-the-homepage", title: "トップページの記事です")
+    both = create_article(language: "ja_en", slug: "both-on-the-homepage", title: "両方 · Both on the homepage")
+    [ ja, both ].each { |a| Story.create!(storyable: a, slug: a.slug, is_published: true, published_at: a.published_at) }
+
+    homepage_articles = -> { ([ assigns(:top_story) ] + assigns(:recent_stories) + assigns(:latest_stories_by_category)).compact.map(&:storyable) }
+
+    get root_url(locale: :en)
+    assert_response :success
+    assert_not_includes homepage_articles.call, ja
+    assert_includes homepage_articles.call, both
+
+    get root_url(locale: :ja)
+    assert_includes homepage_articles.call, ja
+    assert_includes homepage_articles.call, both
+    assert_not_includes homepage_articles.call, @article
+    assert_operator assigns(:recent_stories).size, :<=, 6
+  end
+
+  test "the RSS feed body follows the reader's language" do
+    ja = create_article(language: "ja", slug: "ja-feed-body", title: "フィード本文の記事です")
+    both = create_article(language: "ja_en", slug: "both-feed-body", title: "両方 · Both in the feed")
+    [ ja, both ].each { |a| Story.create!(storyable: a, slug: a.slug, is_published: true, published_at: a.published_at) }
+
+    get feed_url(locale: :en)
+    assert_not_includes response.body, ja.slug
+    assert_includes response.body, both.slug
+    assert_includes response.body, @article.slug
+
+    get feed_url(locale: :ja)
+    assert_includes response.body, ja.slug
+    assert_includes response.body, both.slug
+    assert_not_includes response.body, @article.slug
+  end
+
+  test "the JSON-LD url and main entity are the canonical page" do
+    @article.update!(language: "ja")
+    get article_url(@article, locale: :en)
+    assert_equal article_url(@article, locale: :ja), json_ld_article["url"]
+    assert_equal article_url(@article, locale: :ja), json_ld_article.dig("mainEntityOfPage", "@id")
+  end
+
+  test "an article in another language than the page says so; a bilingual one doesn't" do
+    @article.update!(language: "ja")
+    get article_url(@article, locale: :en)
+    assert_select "h1[lang=ja]", text: @article.title
+    assert_select ".article-body[lang=ja]"
+
+    get article_url(@article, locale: :ja)
+    assert_select "h1[lang]", count: 0
+
+    @article.update!(language: "ja_en")
+    get article_url(@article, locale: :en)
+    assert_select ".article-body[lang]", count: 0
+  end
+
+  test "a category page links only the language versions that list something" do
+    get category_url(@article.category, locale: :en)
+    assert_select "link[rel=alternate][hreflang=ja]", count: 0
+    @article.update!(language: "ja_en")
+    get category_url(@article.category, locale: :en)
+    assert_select "link[rel=alternate][hreflang=ja]", count: 1
+  end
 end

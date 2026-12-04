@@ -8,6 +8,8 @@ class CategoriesController < ApplicationController
   def show
     @category = Category.friendly.find(params[:id])
     @articles = @category.articles.published.readable_in(I18n.locale).page(params[:page])
+    # Language versions only where the category lists something (read by the layout's hreflang links).
+    @alternate_locales = I18n.available_locales.select { |l| @category.articles.published.readable_in(l).exists? }
     @categories = Category.all
     render "articles/index"
   end
