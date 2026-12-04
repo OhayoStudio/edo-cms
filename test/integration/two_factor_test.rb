@@ -82,6 +82,24 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_redirect_path two_factor_challenge_path
   end
 
+  test "a login whose challenge was closed while its code was checked gets no session" do
+    enable_two_factor
+    sign_in_with_password
+    code = current_code
+    # A password reset lands while the code is being checked: simulate it by
+    # closing the challenge right after the attempt is claimed.
+    user_class = User
+    original = user_class.instance_method(:claim_otp_challenge_attempt!)
+    user_class.define_method(:claim_otp_challenge_attempt!) { |t| original.bind_call(self, t).tap { clear_otp_challenge! } }
+    assert_no_difference -> { Session.count } do
+      post two_factor_challenge_path, params: { code: code }
+    end
+    assert_redirect_path new_session_path
+    assert_nil cookies[:session_id].presence
+  ensure
+    user_class.define_method(:claim_otp_challenge_attempt!, original)
+  end
+
   test "too many wrong codes send you back to the password" do
     enable_two_factor
     sign_in_with_password
@@ -157,6 +175,14 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_not_equal stolen, owners
 
     other.post admin_two_factor_path, params: { password: "password", code: ROTP::TOTP.new(stolen).now }
+    assert_not @user.reload.otp_enabled?
+  end
+
+  test "confirming without a setup page in this session asks to scan the new code" do
+    sign_in_with_password
+    post admin_two_factor_path, params: { password: "password", code: "123456" }
+    assert_redirect_path admin_two_factor_path
+    assert_equal I18n.t("admin.two_factor.flash.setup_expired"), flash[:alert]
     assert_not @user.reload.otp_enabled?
   end
 
@@ -303,5 +329,12 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_empty @user.sessions
   ensure
     ENV.delete("EMAIL")
+  end
+
+  test "two-factor codes are filtered from the logs, other *_code params are not" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    filtered = filter.filter("code" => "123456", "region_code" => "tokyo")
+    assert_equal "[FILTERED]", filtered["code"]
+    assert_equal "tokyo", filtered["region_code"]
   end
 end

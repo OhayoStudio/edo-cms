@@ -49,6 +49,7 @@ ja:
         already_on: "2段階認証はすでにオンです。"
         wrong_password_still_off: "パスワードが違います。2段階認証はオフのままです。"
         code_mismatch: "コードが一致しません。アプリを確認してもう一度入力してください。"
+        setup_expired: "この設定ページは別のセッションで開かれたものです。下の新しいQRコードをスキャンして、そのコードを入力してください。"
         wrong_password_or_code_codes_unchanged: "パスワードかコードが違います。リカバリーコードは変わっていません。"
         wrong_password_or_code_still_on: "パスワードかコードが違います。2段階認証はオンのままです。"
         turned_off: "2段階認証をオフにしました。"

@@ -4,6 +4,13 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — two-factor sign-in: races closed
+
+- **One session per login**: a login gets a session only if it closes its own challenge (`consume_otp_challenge!`), under the user row lock that password reset and `users:disable_two_factor` also take, so neither a second request carrying another valid code nor one still checking while a password reset closed the challenge can open one.
+- **Off means off**: code checks, attempt claims and recovery-code use require two-factor on in the query itself.
+- **Turning it on twice**: the recovery codes are hashed first, then two-factor is turned on under a row lock in one transaction with the new session, so two submits can't overwrite each other (the losing one drops the now-live secret from its cookie). New recovery codes are written only while two-factor is on. A blank secret is refused, and a setup page opened in another session gets a clear message.
+- **Logs**: the code is filtered by exact name (`/\Acode\z/`), so params like `region_code` stay readable.
+
 ## 2026-12 — optional two-factor sign-in
 
 Needs `db:migrate` (two-factor columns on `users`, `sessions.two_factor_verified_at`) and `bundle install` (`rotp`, `rqrcode`). Nothing changes for an admin who doesn't turn it on.

@@ -47,17 +47,25 @@ class User < ApplicationRecord
   end
 
   # Turn two-factor on with a confirmed pending secret. Returns the plain
-  # recovery codes to show once, or nil when the code doesn't match. One
-  # update: the account never has two-factor on without its recovery codes.
+  # recovery codes to show once, or nil when the code doesn't match or it's
+  # already on. The slow hashing happens first; then, in one transaction
+  # under a row lock, the update and the caller's block (the new session),
+  # so two submits can't both turn it on, and it's never on without codes.
   def enable_otp!(secret, code)
-    return nil unless secret.is_a?(String) && code.is_a?(String)
+    return nil unless secret.is_a?(String) && secret.present? && code.is_a?(String) && code.present?
 
     timestep = otp(secret).verify(code.delete(" ").strip, drift_behind: OTP_DRIFT, drift_ahead: OTP_DRIFT)
     return nil unless timestep
 
     plain = new_recovery_codes
-    update!(otp_secret: secret, otp_enabled: true, otp_last_used_at: timestep,
-            otp_recovery_codes: hash_recovery_codes(plain))
+    hashes = hash_recovery_codes(plain)
+    transaction do
+      lock!
+      return nil if otp_enabled?
+
+      update!(otp_secret: secret, otp_enabled: true, otp_last_used_at: timestep, otp_recovery_codes: hashes)
+      yield if block_given?
+    end
     plain
   end
 
@@ -71,7 +79,7 @@ class User < ApplicationRecord
                           after: otp_last_used_at)
     return false unless timestep
 
-    claimed = User.where(id: id)
+    claimed = User.where(id: id, otp_enabled: true)
                   .where("otp_last_used_at IS NULL OR otp_last_used_at < ?", timestep)
                   .update_all(otp_last_used_at: timestep)
     return false if claimed.zero?
@@ -91,10 +99,16 @@ class User < ApplicationRecord
                    otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0)
   end
 
-  # Replace the recovery codes, returning the plain text to show once.
+  # Replace the recovery codes, returning the plain text to show once, or nil
+  # when two-factor was turned off meanwhile (the hashing is slow; the write
+  # is conditional, so codes never land on a disabled account).
   def generate_recovery_codes!
     plain = new_recovery_codes
-    update!(otp_recovery_codes: hash_recovery_codes(plain))
+    hashes = hash_recovery_codes(plain)
+    return nil unless User.where(id: id, otp_enabled: true).update_all(otp_recovery_codes: hashes, updated_at: Time.current) == 1
+
+    self.otp_recovery_codes = hashes
+    clear_attribute_changes([ :otp_recovery_codes ])
     plain
   end
 
@@ -111,7 +125,7 @@ class User < ApplicationRecord
     return false unless match
 
     with_lock do # reloads the row
-      next false unless otp_recovery_codes.include?(match)
+      next false unless otp_enabled? && otp_recovery_codes.include?(match)
 
       update!(otp_recovery_codes: otp_recovery_codes - [ match ])
       true
@@ -149,18 +163,26 @@ class User < ApplicationRecord
   def claim_otp_challenge_attempt!(token)
     return false unless otp_enabled? && token.is_a?(String) && token.present?
 
-    User.where(id: id, otp_challenge_digest: Digest::SHA256.hexdigest(token))
+    User.where(id: id, otp_enabled: true, otp_challenge_digest: Digest::SHA256.hexdigest(token))
         .where("otp_challenge_started_at > ?", CHALLENGE_TTL.ago)
         .where("otp_challenge_failures < ?", MAX_CHALLENGE_FAILURES)
         .update_all("otp_challenge_failures = otp_challenge_failures + 1") == 1
   end
 
-  # Close the login's second step: the one for this token only when given
-  # (an older request can't close a newer login), else whichever is open.
-  def clear_otp_challenge!(token = nil)
-    scope = User.where(id: id)
-    scope = scope.where(otp_challenge_digest: Digest::SHA256.hexdigest(token)) if token.is_a?(String)
-    scope.update_all(otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0)
+  # Close this login's challenge, only while two-factor is on: true when this
+  # call closed it. A login finishes only if it does (under the row lock, see
+  # TwoFactorChallengesController#create), so a challenge that a password
+  # reset or a parallel request closed in the meantime can't open a session.
+  def consume_otp_challenge!(token)
+    return false unless token.is_a?(String) && token.present?
+
+    User.where(id: id, otp_enabled: true, otp_challenge_digest: Digest::SHA256.hexdigest(token))
+        .update_all(otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0) == 1
+  end
+
+  # Close whichever challenge is open (a password reset).
+  def clear_otp_challenge!
+    update_columns(otp_challenge_digest: nil, otp_challenge_started_at: nil, otp_challenge_failures: 0)
   end
 
   private
