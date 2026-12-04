@@ -69,7 +69,7 @@
           <div class="font-mono text-[10px] uppercase tracking-[0.2em] text-sage-deep mb-3.5">Otherwise</div>
           <% [
             [ "Email", cms_setting.contact_email, "mailto:#{cms_setting.contact_email}" ],
-            [ "RSS",   "/feed", "/feed" ]
+            [ "RSS",   feed_path, feed_path ]
           ].each_with_index do |(label, value, href), i| %>
             <a href="<%= href %>" class="flex justify-between py-2.5 font-mono text-[11px] <%= 'border-t border-rule' if i > 0 %> hover:text-sage-deep transition-colors group">
               <span class="text-gray-500"><%= label %></span>
@@ -84,7 +84,7 @@
 
 <%# ─── LATEST STORIES FOOTER ───────────────────────────────────── %>
 <% if defined?(@recent_articles) && @recent_articles.present? %>
-  <% recent_total = Article.published.count rescue nil %>
+  <% recent_total = Article.published.readable_in(I18n.locale).count rescue nil %>
   <section class="bg-cream-soft dark:bg-ink border-t border-rule dark:border-ink-soft lora">
     <div class="max-w-[1280px] mx-auto px-5 md:px-16 lg:px-20 pt-14 md:pt-16 pb-16 md:pb-20">
 

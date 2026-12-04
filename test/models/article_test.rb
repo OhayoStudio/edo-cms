@@ -289,4 +289,26 @@ class ArticleTest < ActiveSupport::TestCase
     article_for_enum_test.draft!
     assert article_for_enum_test.draft?, "Article should be in draft status"
   end
+
+  test "language defaults to the default locale and drives the primary locale" do
+    article = articles(:article_published_tech)
+    assert_equal "en", article.language
+    assert_equal :en, article.primary_locale
+
+    article.language = "ja_en"
+    assert_equal %w[ja en], article.content_locales
+    assert_equal :ja, article.primary_locale
+
+    article.language = "fr"
+    assert_not article.valid?
+  end
+
+  test "readable_in keeps a locale's own articles and bilingual ones" do
+    article = articles(:article_published_tech)
+    assert_includes Article.readable_in(:en), article
+    assert_not_includes Article.readable_in(:ja), article
+    article.update_columns(language: "ja_en")
+    assert_includes Article.readable_in(:en), article
+    assert_includes Article.readable_in(:ja), article
+  end
 end

@@ -1,3 +1,5 @@
+<%# Readable articles per category, counted once for both category lists. %>
+<% category_counts = Article.published.readable_in(I18n.locale).group(:category_id).count %>
 <%# Also rendered for /tags/:id and /categories/:id. Each listing names
     itself and declares its own URL, or Google folds the tag pages into
     one another as duplicates. %>
@@ -49,7 +51,7 @@
     <div data-dropdown-target="menu" class="hidden absolute mt-1 w-full rounded-md shadow-lg bg-white z-10">
       <div class="py-1" role="menu" aria-orientation="vertical">
         <% @categories.each do |category| %>
-          <a href="<%= category_path(category.slug) %>" data-action="click->dropdown#navigate" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem"><%= category.name %> (<%= category.articles.published.count %>)</a>
+          <a href="<%= category_path(category.slug) %>" data-action="click->dropdown#navigate" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" role="menuitem"><%= category.name %> (<%= category_counts.fetch(category.id, 0) %>)</a>
         <% end %>
       </div>
     </div>
@@ -97,7 +99,7 @@
                 class: "flex justify-between items-baseline py-3 border-b border-rule dark:border-ink-soft lora text-base text-ink dark:text-gray-300 hover:text-sage-deep dark:hover:text-rule transition-colors" do %>
             <span><%= category.name %></span>
             <span class="font-mono text-[11px] text-gray-500 dark:text-gray-400">
-              <%= category.articles.published.count.to_s.rjust(2, "0") %>
+              <%= category_counts.fetch(category.id, 0).to_s.rjust(2, "0") %>
             </span>
           <% end %>
         <% end %>

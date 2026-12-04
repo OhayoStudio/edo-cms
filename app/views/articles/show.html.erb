@@ -1,10 +1,15 @@
+<%# Every locale serves the same body, so the page in the article's own language
+    is canonical and the per-locale hreflang alternates are left out. %>
+<% content_for :no_alternates, true %>
+<% canonical_url = article_url(@article, locale: @article.primary_locale) %>
 <% content_for :head do %>
   <% set_meta_tags(
        title:       @article.title,
        description: meta_description_for(@article),
        keywords:    @article.tags.map(&:name),
-       canonical:   article_url(@article),
-       og: { title: @article.title, type: "article", url: article_url(@article),
+       canonical:   canonical_url,
+       og: { title: @article.title, type: "article", url: canonical_url,
+             locale: (@article.primary_locale == :ja ? "ja_JP" : "en_US"),
              description: meta_description_for(@article), image: og_image_url_for(@article) },
        article: { published_time: @article.published_at&.iso8601,
                   modified_time:  @article.updated_at.iso8601,
@@ -19,14 +24,14 @@
         "@type"            => "NewsArticle",
         "headline"         => @article.title,
         "description"      => meta_description_for(@article),
-        "url"              => article_url(@article),
+        "url"              => canonical_url,
         "datePublished"    => @article.published_at&.iso8601,
         "dateModified"     => @article.updated_at.iso8601,
-        "inLanguage"       => "en",
+        "inLanguage"       => (@article.content_locales.one? ? @article.content_locales.first : @article.content_locales),
         "author"           => schema_author_for(@article.author),
         "publisher"        => schema_publisher,
         "image"            => { "@type" => "ImageObject", "url" => og_image_url_for(@article) },
-        "mainEntityOfPage" => { "@type" => "WebPage", "@id" => article_url(@article) },
+        "mainEntityOfPage" => { "@type" => "WebPage", "@id" => canonical_url },
         "keywords"         => @article.tags.map(&:name).join(", "),
         "articleSection"   => @article.category.name,
         "timeRequired"     => "PT#{@article.reading_time}M"

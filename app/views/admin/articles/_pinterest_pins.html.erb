@@ -8,7 +8,7 @@
   end %>
 <% return unless image_blob&.persisted? %>
 
-<% article_url = article_url(article) %>
+<% article_url = article_url(article, locale: article.primary_locale) %>
 <% image_url   = rails_blob_url(image_blob) %>
 <% category_name = article.category&.name.to_s %>
 <% top_tag       = article.tags.first&.name.to_s %>

@@ -15,7 +15,8 @@ class ArticlesController < ApplicationController
       @articles = Article.where(id: @articles.select(:id)).or(Article.where(id: tagged_articles.select(:id)))
     end
 
-    @articles = @articles.order(published_at: :desc).page(params[:page])
+    # Only what this page's reader can read: their language, plus bilingual articles.
+    @articles = @articles.readable_in(I18n.locale).order(published_at: :desc).page(params[:page])
     @categories = Category.all
     @authors = Author.all
   end

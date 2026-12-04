@@ -125,6 +125,8 @@ ja:
       select_category: "— カテゴリーを選択 —"
       reading_time: "読了時間（分）"
       auto_calc: "保存時に自動計算されます"
+      language: "記事の言語"
+      language_hint: "本文の言語です。検索エンジンが参照し、この言語のページが正規URLになります。もう一方の言語の一覧には表示されません（日本語＋英語の記事は両方に表示されます）。"
       meta_keywords_placeholder: "カンマ, 区切り, タグ"
       meta_keywords_hint: "カンマ区切り — 自動的にタグとして作成されます"
       drop_image: "ここに画像をドロップするか、下のファイル選択を使用してください"
@@ -148,6 +150,10 @@ ja:
         share_png: "PNG を共有"
         share_mp4: "MP4 を共有"
         not_configured: "共有を有効にするには INSTAGRAM_ACCESS_TOKEN と INSTAGRAM_USER_ID を設定してください"
+    article_language:
+      en: "英語"
+      ja: "日本語"
+      ja_en: "日本語＋英語"
     article_status:
       draft: "下書き"
       review: "レビュー中"

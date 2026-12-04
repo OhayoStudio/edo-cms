@@ -3,9 +3,10 @@ class StoriesController < ApplicationController
   def index
     # preload(:storyable) avoids an N+1 when the story partials read
     # story.storyable for both rendering and the fragment cache key.
-    @top_story = Story.published.recent.with_slug.top.preload(:storyable).first
-    @recent_stories = Story.published.recent.with_slug.preload(:storyable).to_a
-    @recent_stories = (@recent_stories - [ @top_story ]).first(6) if @top_story.present?
+    @top_story = Story.published.readable_in(I18n.locale).recent.with_slug.top.preload(:storyable).first
+    recent = Story.published.readable_in(I18n.locale).recent.with_slug
+    recent = recent.where.not(id: @top_story.id) if @top_story
+    @recent_stories = recent.limit(6).preload(:storyable).to_a
     @videos = Video.joins(:story).where(stories: { is_published: true }).order("stories.published_at desc").limit(3)
 
     # Most-recent published Article-story per category in a single query
@@ -13,6 +14,7 @@ class StoriesController < ApplicationController
     @latest_stories_by_category =
       Story.published
            .joins("INNER JOIN articles ON stories.storyable_type = 'Article' AND stories.storyable_id = articles.id")
+           .merge(Article.readable_in(I18n.locale))
            .where.not("articles.category_id" => nil)
            .select("DISTINCT ON (articles.category_id) stories.*")
            .order(Arel.sql("articles.category_id, stories.published_at DESC"))
