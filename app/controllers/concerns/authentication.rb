@@ -25,12 +25,14 @@ module Authentication
       Current.session ||= find_session_by_cookie
     end
 
-    # An expired session (Session#expired?) is ended here; a dead cookie is dropped.
+    # A session that can no longer open the admin (expired, or made without the
+    # second factor of an account that has it on: Session#usable?) is ended here;
+    # a dead cookie is dropped.
     def find_session_by_cookie
       return unless cookies.signed[:session_id]
 
       session = Session.find_by(id: cookies.signed[:session_id])
-      if session.nil? || session.expired?
+      if session.nil? || !session.usable?
         session&.destroy
         cookies.delete(:session_id)
         return nil
@@ -65,9 +67,12 @@ module Authentication
       session[:return_to_after_authenticating] = return_to if return_to
     end
 
-    def start_new_session_for(user)
+    # two_factor: true once the second factor was checked in this login (the
+    # challenge, or turning two-factor on).
+    def start_new_session_for(user, two_factor: false)
       reset_rails_session_keeping_return_to
-      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip, last_active_at: Time.current).tap do |session|
+      user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip, last_active_at: Time.current,
+                            two_factor_verified_at: (Time.current if two_factor)).tap do |session|
         Current.session = session
         # The cookie lasts no longer than the session can.
         cookies.signed[:session_id] = { value: session.id, httponly: true, same_site: :lax, expires: Session::ABSOLUTE_TIMEOUT }

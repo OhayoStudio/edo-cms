@@ -28,6 +28,15 @@ Rails.application.configure do
   # Change to :null_store to avoid any caching.
   config.cache_store = :memory_store
 
+  # Throwaway Active Record encryption keys (User#otp_secret), so two-factor
+  # sign-in can be tried locally. Keys in the credentials win. Production
+  # needs real ones: bin/rails db:encryption:init, then credentials:edit.
+  unless Rails.application.credentials.active_record_encryption.present?
+    config.active_record.encryption.primary_key = "dev-primary-key-0123456789abcdef"
+    config.active_record.encryption.deterministic_key = "dev-deterministic-key-0123456789"
+    config.active_record.encryption.key_derivation_salt = "dev-key-derivation-salt-0123456"
+  end
+
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 

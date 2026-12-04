@@ -1,0 +1,39 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Cross-Site Scripting",
+      "warning_code": 2,
+      "fingerprint": "d39b7f7ec6956b442a8e6397e0b65799611878671112eaa7dad13c82a62189c6",
+      "check_name": "CrossSiteScripting",
+      "message": "Unescaped model attribute",
+      "file": "app/views/admin/two_factor/show.html.erb",
+      "line": 40,
+      "link": "https://brakemanscanner.org/docs/warning_types/cross_site_scripting",
+      "code": "RQRCode::QRCode.new(Current.user.otp_provisioning_uri).as_svg(:module_size => 4, :use_path => true, :viewbox => true)",
+      "render_path": [
+        {
+          "type": "controller",
+          "class": "Admin::TwoFactorController",
+          "method": "show",
+          "line": 24,
+          "file": "app/controllers/admin/two_factor_controller.rb",
+          "rendered": {
+            "name": "admin/two_factor/show",
+            "file": "app/views/admin/two_factor/show.html.erb"
+          }
+        }
+      ],
+      "location": {
+        "type": "template",
+        "template": "admin/two_factor/show"
+      },
+      "user_input": "Current.user.otp_provisioning_uri",
+      "confidence": "Weak",
+      "cwe_id": [
+        79
+      ],
+      "note": "False positive: RQRCode renders an internally built otpauth:// URI (site name, the signed-in admin's own email, a random base32 secret) as an <svg> on the admin-only two-factor setup page. Not attacker-controlled HTML."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}

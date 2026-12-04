@@ -29,7 +29,10 @@ class PasswordsController < ApplicationController
       redirect_to edit_password_path(params[:token]), alert: "Use at least #{User::PASSWORD_MIN_LENGTH} characters."
     elsif confirmation.is_a?(String) && @user.update(password: password, password_confirmation: confirmation)
       # A reset is often a response to a leak: sign out everywhere.
+      # A reset doesn't touch two-factor: the next sign-in still asks for a
+      # code. Any login half-way through its second step is dropped.
       @user.sessions.destroy_all
+      @user.clear_otp_challenge!
       redirect_to new_session_path, notice: "Password has been reset."
     else
       redirect_to edit_password_path(params[:token]), alert: @user.errors.full_messages.to_sentence.presence || "Passwords did not match."

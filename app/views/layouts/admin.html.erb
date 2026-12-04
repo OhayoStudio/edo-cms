@@ -98,6 +98,10 @@
             <%= link_to t("admin.nav.settings"), edit_admin_setting_path,
                 class: "px-3 py-2 rounded transition-colors #{controller_name == 'settings' ? 'bg-ink-soft text-peach' : 'text-white hover:bg-ink-soft'}" %>
           </li>
+          <li>
+            <%= link_to t("admin.nav.two_factor"), admin_two_factor_path,
+                class: "px-3 py-2 rounded transition-colors #{controller_name == 'two_factor' ? 'bg-ink-soft text-peach' : 'text-white hover:bg-ink-soft'}" %>
+          </li>
           <li class="ml-2">
             <%= render "common/locale_toggle" %>
           </li>

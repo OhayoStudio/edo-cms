@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -137,6 +137,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
     t.datetime "created_at", null: false
     t.string "ip_address"
     t.datetime "last_active_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.datetime "two_factor_verified_at"
     t.datetime "updated_at", null: false
     t.string "user_agent"
     t.bigint "user_id", null: false
@@ -190,6 +191,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email_address", null: false
+    t.string "otp_challenge_digest"
+    t.integer "otp_challenge_failures", default: 0, null: false
+    t.datetime "otp_challenge_started_at"
+    t.boolean "otp_enabled", default: false, null: false
+    t.bigint "otp_last_used_at"
+    t.jsonb "otp_recovery_codes", default: [], null: false
+    t.string "otp_secret"
     t.string "password_digest", null: false
     t.datetime "updated_at", null: false
     t.index ["email_address"], name: "index_users_on_email_address", unique: true

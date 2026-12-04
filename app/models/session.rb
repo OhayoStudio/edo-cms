@@ -15,6 +15,13 @@ class Session < ApplicationRecord
     last_active_at < IDLE_TIMEOUT.ago || created_at < ABSOLUTE_TIMEOUT.ago
   end
 
+  # A session opens the admin while it hasn't expired and, for an account with
+  # two-factor on, passed the second factor. Turning two-factor on ends the
+  # account's other sessions; this is the backstop for any made without it.
+  def usable?
+    !expired? && (two_factor_verified_at.present? || !user.otp_enabled?)
+  end
+
   # Refresh the sliding idle window, throttled to avoid a DB write per request.
   def touch_last_active!
     return if last_active_at > ACTIVITY_WRITE_THROTTLE.ago
