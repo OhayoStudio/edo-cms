@@ -16,17 +16,21 @@ cd "$(dirname "$0")/../public"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-sed 's/ rx="[0-9]*"//' icon.svg > "$tmp/square.svg"
-if grep -q ' rx=' "$tmp/square.svg" || cmp -s icon.svg "$tmp/square.svg"; then
-  echo "bin/icons: could not strip the rounded corners (rx=) from icon.svg" >&2
-  exit 1
-fi
+# The full-square version: the same SVG without its corner radius.
+sed -E "s/ r[xy]=[\"'][0-9.]+[\"']//g" icon.svg > "$tmp/square.svg"
 
 render() { rsvg-convert -w "$2" -h "$2" "$1" -o "$3"; }
 
 render icon.svg 512 icon.png
 render "$tmp/square.svg" 512 "$tmp/maskable.png"
 render "$tmp/square.svg" 180 "$tmp/apple.png"
+for f in maskable apple; do
+  if [ "$(magick identify -format '%[opaque]' "$tmp/$f.png")" != "True" ]; then
+    echo "bin/icons: the full-square icon still has transparent pixels." >&2
+    echo "  Its background must be a <rect> covering the whole square; only rx=/ry= are stripped." >&2
+    exit 1
+  fi
+done
 magick "$tmp/maskable.png" -alpha off icon-maskable.png
 magick "$tmp/apple.png" -alpha off icon-apple-touch.png
 render icon.svg 16 "$tmp/16.png"

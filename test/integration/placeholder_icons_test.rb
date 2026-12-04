@@ -34,6 +34,14 @@ class PlaceholderIconsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "icon.ico holds a 16px and a 32px frame, both with the mark" do
+    frames = icon("icon.ico").pages
+    assert_equal [ [ 16, 16 ], [ 32, 32 ] ], frames.map(&:dimensions)
+    assert mark_drawn?(frames.last), "the 32px frame is a blank tile"
+    # Too small for the cream to survive anti-aliasing; it must still not be flat.
+    assert_operator frames.first.get_pixels[8].map { |px| px.first(3) }.uniq.size, :>, 2, "the 16px frame is a blank tile"
+  end
+
   test "the iOS and maskable icons fill the whole square" do
     %w[icon-maskable.png icon-apple-touch.png].each do |name|
       assert opaque?(icon(name)), "#{name} has transparent corners"
@@ -41,33 +49,61 @@ class PlaceholderIconsTest < ActionDispatch::IntegrationTest
     assert_not opaque?(icon("icon.png")), "icon.png keeps its rounded corners"
   end
 
-  test "layouts link the placeholder icons, each to a file that exists" do
+  # [rel, href] of every icon link on the page just requested.
+  def icon_links
+    assert_response :success
+    css_select("link[rel=icon], link[rel=apple-touch-icon]").map { |l| [ l["rel"], l["href"] ] }
+  end
+
+  def manifest_icons
+    get pwa_manifest_path(format: :json)
+    assert_response :success
+    JSON.parse(response.body)["icons"]
+  end
+
+  def sign_in
+    post session_path, params: { email_address: users(:one).email_address, password: "password" }
+  end
+
+  PLACEHOLDER_LINKS = [ %w[icon /icon.png], %w[icon /icon.svg], %w[apple-touch-icon /icon-apple-touch.png] ].freeze
+
+  test "the public layout links the placeholder icons, each to a file that exists" do
     get root_path(locale: :en)
 
-    hrefs = css_select("link[rel=icon], link[rel=apple-touch-icon]").map { |l| l["href"] }
-    assert_equal %w[/icon.png /icon.svg /icon-apple-touch.png], hrefs
-    hrefs.each { |href| assert Rails.public_path.join(href.delete_prefix("/")).exist?, href }
+    assert_equal PLACEHOLDER_LINKS, icon_links
+    PLACEHOLDER_LINKS.each { |_rel, href| assert Rails.public_path.join(href.delete_prefix("/")).exist?, href }
+  end
+
+  test "the admin layout links the same placeholder icons" do
+    sign_in
+    get admin_root_path
+
+    assert_equal PLACEHOLDER_LINKS, icon_links
   end
 
   test "the manifest offers the full-square icon as maskable" do
-    get pwa_manifest_path(format: :json)
-
-    icons = JSON.parse(response.body)["icons"]
-    assert_equal "/icon.png", icons.find { |i| i["purpose"].nil? }["src"]
-    assert_equal "/icon-maskable.png", icons.find { |i| i["purpose"] == "maskable" }["src"]
+    assert_equal [
+      { "src" => "/icon.png", "type" => "image/png", "sizes" => "512x512" },
+      { "src" => "/icon-maskable.png", "type" => "image/png", "sizes" => "512x512", "purpose" => "maskable" }
+    ], manifest_icons
   end
 
-  test "an uploaded favicon replaces every placeholder" do
-    @setting.favicon.attach(io: file_fixture("logo-wide.png").open, filename: "favicon.png", content_type: "image/png")
+  test "an uploaded favicon replaces every placeholder, with its own type" do
+    @setting.favicon.attach(io: Rails.public_path.join("icon.svg").open, filename: "favicon.svg", content_type: "image/svg+xml")
+    sign_in
 
-    get root_path(locale: :en)
-    css_select("link[rel=icon], link[rel=apple-touch-icon]").each do |link|
-      assert_includes link["href"], "/rails/active_storage/blobs/"
+    [ root_path(locale: :en), admin_root_path ].each do |path|
+      get path
+      links = icon_links
+      assert_equal %w[icon apple-touch-icon], links.map(&:first), path
+      links.each { |_rel, href| assert_includes href, "/rails/active_storage/blobs/", path }
     end
 
-    get pwa_manifest_path(format: :json)
-    JSON.parse(response.body)["icons"].each do |i|
+    icons = manifest_icons
+    assert_equal [ nil, "maskable" ], icons.map { |i| i["purpose"] }
+    icons.each do |i|
       assert_includes i["src"], "/rails/active_storage/blobs/"
+      assert_equal "image/svg+xml", i["type"]
     end
   end
 end

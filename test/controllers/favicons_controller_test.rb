@@ -6,6 +6,10 @@ class FaviconsControllerTest < ActionDispatch::IntegrationTest
     @setting.favicon.purge if @setting.favicon.attached?
   end
 
+  def upload_favicon
+    @setting.favicon.attach(io: file_fixture("logo-wide.png").open, filename: "favicon.png", content_type: "image/png")
+  end
+
   test "serves the placeholder icon when no favicon is uploaded" do
     get "/favicon.ico"
 
@@ -17,14 +21,36 @@ class FaviconsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "redirects to the favicon uploaded in settings" do
-    @setting.favicon.attach(io: file_fixture("logo-wide.png").open, filename: "favicon.png", content_type: "image/png")
+    upload_favicon
 
     get "/favicon.ico"
 
     assert_redirected_to rails_blob_path(@setting.favicon, locale: nil)
-    follow_redirect!
+    assert_nil response.headers["Set-Cookie"]
     follow_redirect! while response.redirect?
     assert_equal file_fixture("logo-wide.png").binread, response.body
+  end
+
+  test "the redirect is not cached, so a replaced favicon shows at once" do
+    upload_favicon
+
+    get "/favicon.ico"
+
+    cache_control = response.headers["Cache-Control"].to_s
+    assert_not_includes cache_control, "public"
+    assert_no_match(/max-age=[1-9]/, cache_control)
+  end
+
+  test "a locale param changes nothing and sets no cookie" do
+    get "/favicon.ico?locale=ja"
+    assert_response :success
+    assert_nil response.headers["Set-Cookie"]
+    assert_includes response.headers["Cache-Control"], "public"
+
+    upload_favicon
+    get "/favicon.ico?locale=ja"
+    assert_redirected_to rails_blob_path(@setting.favicon, locale: nil)
+    assert_nil response.headers["Set-Cookie"]
   end
 
   test "is not served as a static file, which would bypass the uploaded favicon" do

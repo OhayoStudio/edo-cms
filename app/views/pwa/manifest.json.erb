@@ -1,32 +1,24 @@
 <%
-  name = site_name
-  description = default_meta_description
-  theme = cms_color(:primary)
-  background = cms_color(:background)
+  favicon = cms_setting.favicon
   icon_url = cms_favicon_url
+  icon_type = favicon.attached? ? favicon.content_type : "image/png"
   # Launchers cut their own shape out of a maskable icon, so the
   # placeholder has a full-square version. An uploaded favicon is used as is.
-  maskable_url = cms_setting.favicon.attached? ? icon_url : "/icon-maskable.png"
-  # `raw` below: ERB would otherwise HTML-escape the JSON quotes into &quot;.
-%>{
-  "name": <%= raw name.to_json %>,
-  "icons": [
-    {
-      "src": <%= raw icon_url.to_json %>,
-      "type": "image/png",
-      "sizes": "512x512"
-    },
-    {
-      "src": <%= raw maskable_url.to_json %>,
-      "type": "image/png",
-      "sizes": "512x512",
-      "purpose": "maskable"
-    }
-  ],
-  "start_url": "/",
-  "display": "standalone",
-  "scope": "/",
-  "description": <%= raw description.to_json %>,
-  "theme_color": <%= raw theme.to_json %>,
-  "background_color": <%= raw background.to_json %>
-}
+  maskable_url = favicon.attached? ? icon_url : "/icon-maskable.png"
+
+  manifest = {
+    name: site_name,
+    icons: [
+      { src: icon_url, type: icon_type, sizes: "512x512" },
+      { src: maskable_url, type: icon_type, sizes: "512x512", purpose: "maskable" }
+    ],
+    start_url: "/",
+    display: "standalone",
+    scope: "/",
+    description: default_meta_description,
+    theme_color: cms_color(:primary),
+    background_color: cms_color(:background)
+  }
+  # One `raw` for the whole document: ERB would otherwise HTML-escape the
+  # JSON quotes into &quot; and browsers would reject the manifest.
+%><%= raw JSON.pretty_generate(manifest) %>
