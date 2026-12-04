@@ -12,7 +12,8 @@ class AssetLoadingTest < ActionDispatch::IntegrationTest
   end
 
   test "public pages load neither the editor nor the Japanese web font" do
-    [ root_path(locale: :en), root_path(locale: :ja) ].each do |path|
+    article = articles(:article_published_tech)
+    [ root_path(locale: :en), root_path(locale: :ja), article_path(article, locale: :en), new_session_path ].each do |path|
       get path
       assert_response :success
       %w[lexxy activestorage admin].each do |name|
@@ -37,6 +38,14 @@ class AssetLoadingTest < ActionDispatch::IntegrationTest
     end
     assert_select "script[type=module]", text: /import "admin"/
     assert_select "link[rel=stylesheet][href*='/lexxy-'][data-turbo-track=reload]", count: 1
-    assert_select "link[rel=stylesheet][href*='/lexxy-content']", count: 0
+    assert_select "link[rel=stylesheet][href*='/lexxy-content'], link[rel=stylesheet][href*='/lexxy-variables']", count: 0
+  end
+
+  test "signing in and out leave Turbo out (they cross layouts)" do
+    get new_session_path
+    assert_select "form[action*='/session'][data-turbo=false]", count: 1
+    post session_path, params: { email_address: users(:one).email_address, password: "password" }
+    get admin_articles_path
+    assert_select "form[action*='/session'][data-turbo=false] input[name=_method][value=delete]", count: 1
   end
 end

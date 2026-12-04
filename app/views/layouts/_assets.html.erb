@@ -13,8 +13,8 @@
 <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
 <%= stylesheet_link_tag "theme", "data-turbo-track": "reload" %>
 <%# Styles for rendered article bodies only: lexxy.css would also pull in the
-    editor's styles (~34 KB, through an @import: one more round trip before the
-    first paint). lexxy-content.css reads its colours from lexxy-variables.css.
+    editor's styles (~34 KB). lexxy-content.css @imports lexxy-variables.css;
+    linking both here fetches them in parallel instead of one after the other.
     Tracked, like the admin's lexxy.css, so crossing between the public site and
     the admin reloads the page and the admin's editor boots normally. %>
 <%= stylesheet_link_tag "lexxy-variables", "lexxy-content", "data-turbo-track": "reload" %>

@@ -106,6 +106,7 @@
           </li>
           <li class="ml-2">
             <%= button_to t("admin.nav.logout"), session_path, method: :delete,
+                form: { data: { turbo: false } }, # crosses to the public layout: one full load
                 class: "px-3 py-1.5 rounded border border-white/40 hover:bg-white/10 text-white text-sm cursor-pointer transition-colors" %>
           </li>
         </ul>
