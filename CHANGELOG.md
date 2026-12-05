@@ -6,7 +6,9 @@ This project doesn't use tagged releases — `main` is the canonical state. Entr
 
 ## 2026-12 — the admin follows the theme colors
 
-- **Admin theme**: the admin layout injects the `--cms-*` variables from Settings → Theme colors (`cms_theme_style_tag`), as the public layout does. It reached only the public pages before, so anything in the admin that reads them (the editor's colors, `--color-primary` and friends in `theme.css`) kept the stylesheet's built-in palette.
+- **Admin theme**: the admin layout injects the `--cms-*` variables from Settings → Theme colors (`cms_theme_style_tag`), as the public layout and the article preview do. Before, the admin kept the stylesheet's built-in palette. What follows the settings is everything `theme.css` maps from them under `.brand-theme`: `--color-primary` and friends, the editor's colors, and the gray and slate scales the admin's `text-gray-*` / `border-gray-*` utilities read. The Tailwind brand tokens (`bg-sage-deep`, `bg-cream`, …) stay fixed values, as on the public pages.
+- **Safe theme colors**: a color is checked against a safe format on save (`Setting::COLOR_FORMAT`: hex, `rgb()`/`hsl()`, named colors), and a stored value that doesn't fit falls back to the default, so nothing can break out of the `<style>` tag.
+- **Turbo**: the theme `<style>` is tracked (`data-turbo-track="reload"`), so saving new colors reloads the page instead of leaving the old ones in the head.
 
 ## 2026-12 — two-factor sign-in: races closed
 

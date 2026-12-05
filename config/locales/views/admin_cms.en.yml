@@ -308,6 +308,10 @@ en:
         newsletter_provider: "Newsletter provider"
     errors:
       models:
+        setting:
+          attributes:
+            theme_colors:
+              invalid_color: "%{name} isn't a color value (use something like #3d6889)"
         tag:
           attributes:
             slug:
