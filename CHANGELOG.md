@@ -7,7 +7,7 @@ This project doesn't use tagged releases — `main` is the canonical state. Entr
 ## 2026-12 — unknown locales, listing order
 
 - **Unknown `?locale=`** (say `?locale=fr`) counts as none: the page keeps the reader's language from the cookie or the browser, the cookie isn't overwritten with the default, and a story URL with it gets a temporary redirect, not a cached permanent one. One helper, `ApplicationController#url_locale`, now decides this for the locale switch, story redirects and tag redirects.
-- **Category and tag listings** are sorted newest first (`published_at`, then `id`), like the articles index. Unsorted, which articles fell on page 1 was up to the database, and an article could show on two pages.
+- **Listings in a stable order**: the articles index, category and tag listings share `Article.newest_first` (`published_at`, then `id`). Category and tag listings had no order at all, and the index had no tie-break, so which articles fell on a page was up to the database and an article could show on two pages.
 
 ## 2026-12 — story and tag fixes, stronger tests
 

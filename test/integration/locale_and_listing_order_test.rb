@@ -9,9 +9,17 @@ class LocaleAndListingOrderTest < ActionDispatch::IntegrationTest
     assert_equal "ja", cookies[:locale]
   end
 
+  test "with no cookie, an unknown ?locale= follows the browser and sets no cookie" do
+    get "/articles?locale=fr", headers: { "Accept-Language" => "ja" }
+    assert_response :success
+    assert_select "html[lang=ja]"
+    assert_nil cookies[:locale]
+  end
+
   test "a known ?locale= picks the language and is remembered" do
     cookies[:locale] = "ja"
     get "/articles?locale=en"
+    assert_response :success
     assert_select "html[lang=en]"
     assert_equal "en", cookies[:locale]
   end
@@ -32,5 +40,21 @@ class LocaleAndListingOrderTest < ActionDispatch::IntegrationTest
 
     get "/en/tags/#{tag.slug}"
     assert_equal newest_first, assigns(:articles).to_a
+  end
+
+  test "articles published at the same moment are ordered by id, on every listing" do
+    base = articles(:article_published_tech)
+    tag = tags(:tag_ruby)
+    moment = 1.hour.ago.change(usec: 0)
+    first, second = 2.times.map do |i|
+      Article.create!(title: "Same moment #{i}", content: "Body.", author: base.author, category: base.category,
+                      language: base.language, status: :published, published_at: moment).tap { _1.tags << tag }
+    end
+    assert_operator second.id, :>, first.id
+
+    [ "/en/articles", "/en/categories/#{base.category.slug}", "/en/tags/#{tag.slug}" ].each do |path|
+      get path
+      assert_equal [ second, first ], assigns(:articles).to_a & [ first, second ], path
+    end
   end
 end

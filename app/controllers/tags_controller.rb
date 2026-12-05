@@ -19,7 +19,7 @@ class TagsController < ApplicationController
       return redirect_to tag_path(@tag.slug, locale: locale, page: page), status: :moved_permanently
     end
 
-    @articles = @tag.articles.published.readable_in(I18n.locale).order(published_at: :desc, id: :desc).page(params[:page])
+    @articles = @tag.articles.published.readable_in(I18n.locale).newest_first.page(params[:page])
     # Language versions only where the tag lists something (read by the layout's hreflang links).
     @alternate_locales = I18n.available_locales.select { |l| @tag.articles.published.readable_in(l).exists? }
     @tags = Tag.all
