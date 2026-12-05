@@ -13,7 +13,7 @@ class SiteStringsTest < ActionDispatch::IntegrationTest
     /By post|One letter|Notify me|Enter your email|Otherwise|Latest stories/,
     /Subscribe by feed|Read it in your reader|Add to feed reader|End of colophon|Updated /,
     /\b(Jan(uary)?|Feb(ruary)?|Mar(ch)?|Apr(il)?|May|June?|July?|Aug(ust)?|Sep(t(ember)?)?|Oct(ober)?|Nov(ember)?|Dec(ember)?) \d/,
-    /Main navigation|Mobile navigation|Footer navigation|Open menu|Close menu|Toggle dark mode/,
+    /Main navigation|Mobile navigation|Footer navigation|Open menu|Toggle dark mode/,
     /translation missing/i
   )
 
@@ -113,6 +113,8 @@ class SiteStringsTest < ActionDispatch::IntegrationTest
     get "/ja/videos"
     assert_select "[data-controller=description-expand][data-description-expand-more-label-value=?]", "もっと見る"
     assert_select "[data-controller=description-expand][data-description-expand-close-label-value=?]", "閉じる"
+    assert_select "[data-description-expand-more-label-value='See more']", count: 0
+    assert_select "[data-description-expand-close-label-value=Close]", count: 0
   end
 
   test "short button labels are in the page language" do
@@ -120,6 +122,8 @@ class SiteStringsTest < ActionDispatch::IntegrationTest
     get "/ja/articles"
     assert_select "input[type=submit][value=?]", "検索"
     assert_select "input[type=submit][value=Go]", count: 0
+    assert_select "aside div", text: "検索"
+    assert_select "aside div", text: "Search", count: 0
   end
 
   private

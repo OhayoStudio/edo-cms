@@ -83,12 +83,21 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "a live story wins over an older orphan with the same slug" do
-    live = stories(:story_for_article_published_tech)
-    orphan = live.dup
-    orphan.assign_attributes(id: live.id - 1000, storyable_id: 0) # its article was deleted
-    orphan.save!(validate: false)
-    assert_operator orphan.id, :<, live.id
+  test "the live story wins over orphans with the same slug, older or newer" do
+    # Orphans: stories whose article was deleted. One stored before the live
+    # story and one after, so neither row order nor "newest first" alone
+    # finds the live one.
+    orphan = ->() {
+      Story.new(storyable_type: "Article", storyable_id: 0, slug: "shared-slug",
+                is_published: true, published_at: 1.day.ago).tap { _1.save!(validate: false) }
+    }
+    older = orphan.call
+    live = Story.create!(storyable: articles(:article_published_tech), slug: "shared-slug",
+                         is_published: true, published_at: 1.day.ago)
+    newer = orphan.call
+    assert_operator older.id, :<, live.id
+    assert_operator newer.id, :>, live.id
+
     get story_url(live, locale: :en, format: :json)
     assert_response :success
     assert_equal live, assigns(:story)

@@ -80,5 +80,8 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
 
     get "/en/tags/#{@tag.id}?page[a]=1"
     assert_redirected_to "/en/tags/#{@tag.slug}"
+
+    get "/en/tags/#{@tag.slug}?page[a]=1"
+    assert_response :success
   end
 end

@@ -8,7 +8,7 @@ This project doesn't use tagged releases — `main` is the canonical state. Entr
 
 - **Story URLs**: `/stories/:slug` uses the same test as `Article.published`, so an article marked published without a publication date answers 404 instead of a permanent redirect to a 404. Slugs aren't unique across stories: the newest public story wins over an older orphan with the same slug.
 - **Tag redirects**: an old tag URL with an unknown `?locale=` or a nested `?page[]` redirects instead of raising a 500.
-- **Tag names** are unique whatever their case, like the keyword lookup ("Hiking" and "hiking" are one tag). Taking another tag's slug shows one "has already been taken", not two.
+- **Tag names** are unique whatever their case, like the keyword lookup ("Hiking" and "hiking" are one tag). Taking another tag's slug shows one "has already been taken", not two. Before upgrading, check for existing case duplicates (`Tag.group("LOWER(name)").having("COUNT(*) > 1").count`): such a tag can't be saved until one of the pair is renamed or merged.
 - **Tests**: the strings test renders the homepage hero and feature card, reads labels in attributes (placeholders, buttons, aria-labels) and full month names; a Japanese-only tagline stays off English pages; the tag lookup is tested through current and former slugs; the stories redirect follows Accept-Language; deleting a video deletes its story.
 
 ## 2026-12 — two-factor sign-in: races closed
