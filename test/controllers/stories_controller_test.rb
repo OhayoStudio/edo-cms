@@ -70,9 +70,45 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :moved_permanently
   end
 
-  test "without a locale in the URL the redirect is not permanent" do
-    get "/stories/#{@top_story.slug}"
+  test "without a locale in the URL the redirect is not permanent and follows the reader's language" do
+    get "/stories/#{@top_story.slug}", headers: { "Accept-Language" => "ja" }
     assert_response :found
+    assert_redirected_to video_url(@top_story.storyable, locale: :ja)
+  end
+
+  test "an article marked published without a publication date is not found" do
+    story = stories(:story_for_article_published_tech)
+    story.storyable.update_columns(published_at: nil)
+    get story_url(story, locale: :en)
+    assert_response :not_found
+  end
+
+  test "the live story wins over orphans with the same slug, older or newer" do
+    # Orphans: stories whose article was deleted. One stored before the live
+    # story and one after, so neither row order nor "newest first" alone
+    # finds the live one.
+    orphan = ->() {
+      Story.new(storyable_type: "Article", storyable_id: 0, slug: "shared-slug",
+                is_published: true, published_at: 1.day.ago).tap { _1.save!(validate: false) }
+    }
+    older = orphan.call
+    live = Story.create!(storyable: articles(:article_published_tech), slug: "shared-slug",
+                         is_published: true, published_at: 1.day.ago)
+    newer = orphan.call
+    assert_operator older.id, :<, live.id
+    assert_operator newer.id, :>, live.id
+
+    get story_url(live, locale: :en, format: :json)
+    assert_response :success
+    assert_equal live, assigns(:story)
+  end
+
+  test "deleting a video deletes its story" do
+    video = videos(:video_intro_rails)
+    story = video.story
+    assert story
+    video.destroy!
+    assert_not Story.exists?(story.id)
   end
 
   test "a draft, an archived article's or an orphaned story is not found" do

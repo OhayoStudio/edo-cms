@@ -168,9 +168,13 @@ class TagTest < ActiveSupport::TestCase
     tag = Tag.create!(name: "Slow travel")
     assert_equal tag, Tag.find_by_name_or_slug("Slow travel")
     assert_equal tag, Tag.find_by_name_or_slug("SLOW TRAVEL")
-    tag.update!(slug: "slow-travel-diary")
-    assert_equal tag, Tag.find_by_name_or_slug("slow travel")
     assert_nil Tag.find_by_name_or_slug("Fast travel")
+
+    # Renamed, with a new slug: no name matches any more, so these go
+    # through the slug lookup, current and former.
+    tag.update!(name: "Kyoto diary", slug: "slow-travel-diary")
+    assert_equal tag, Tag.find_by_name_or_slug("Slow Travel Diary"), "by current slug"
+    assert_equal tag, Tag.find_by_name_or_slug("Slow travel"), "by former slug"
   end
 
   test "find_by_name_or_slug never reads a digits-only name as an id" do
@@ -194,6 +198,25 @@ class TagTest < ActiveSupport::TestCase
     tag.slug = "スロー"
     assert_not tag.valid?
     assert tag.errors.of_kind?(:slug, :blank)
+    # FriendlyId puts the previous slug back after a failed validation, so
+    # the form shows it and a second submit keeps it (not the name's slug).
+    assert_equal "slow-travel-diary", tag.slug
+    assert tag.valid?
+    assert_equal "slow-travel-diary", tag.slug
+  end
+
+  test "names are unique whatever their case" do
+    Tag.create!(name: "Hiking", slug: "hiking-guides")
+    duplicate = Tag.new(name: "hiking", slug: "hiking-trails")
+    assert_not duplicate.valid?
+    assert duplicate.errors.of_kind?(:name, :taken)
+  end
+
+  test "taking another tag's current slug gives one error, not two" do
+    Tag.create!(name: "Slow travel")
+    second = Tag.new(name: "Another tag", slug: "slow-travel")
+    assert_not second.valid?
+    assert_equal 1, second.errors.where(:slug, :taken).size
   end
 
   test "find_by_name_or_slug matches a name whatever its case, even with a custom slug" do
