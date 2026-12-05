@@ -110,7 +110,11 @@ module SettingsHelper
     css = Setting::THEME_DEFAULTS.keys.map { |name|
       "--cms-#{name.tr('_', '-')}: #{cms_color(name)};"
     }.join(" ")
-    content_tag(:style, ":root { #{css} }".html_safe)
+    # Tracked: Turbo only ever adds <style> tags to the head, so after a color
+    # change the old values would linger until a reload. This makes that
+    # navigation a full reload instead. The values are safe to write as they
+    # are: Setting#theme_color only returns ones that fit its format.
+    content_tag(:style, ":root { #{css} }".html_safe, data: { turbo_track: "reload" })
   end
 
   # Returns true when the Umami snippet should render: feature is enabled,

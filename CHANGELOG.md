@@ -11,6 +11,12 @@ This project doesn't use tagged releases — `main` is the canonical state. Entr
 - **Tag names** are unique whatever their case, like the keyword lookup ("Hiking" and "hiking" are one tag). Taking another tag's slug shows one "has already been taken", not two. Before upgrading, check for existing case duplicates (`Tag.group("LOWER(name)").having("COUNT(*) > 1").count`): such a tag can't be saved until one of the pair is renamed or merged.
 - **Tests**: the strings test renders the homepage hero and feature card, reads labels in attributes (placeholders, buttons, aria-labels) and full month names; a Japanese-only tagline stays off English pages; the tag lookup is tested through current and former slugs; the stories redirect follows Accept-Language; deleting a video deletes its story.
 
+## 2026-12 — the admin follows the theme colors
+
+- **Admin theme**: the admin layout injects the `--cms-*` variables from Settings → Theme colors (`cms_theme_style_tag`), as the public layout and the article preview do. Before, the admin kept the stylesheet's built-in palette. What follows the settings is everything `theme.css` maps from them under `.brand-theme`: `--color-primary` and friends, the editor's colors, and the gray and slate scales the admin's `text-gray-*` / `border-gray-*` utilities read. The Tailwind brand tokens (`bg-sage-deep`, `bg-cream`, …) stay fixed values, as on the public pages.
+- **Safe theme colors**: a color is checked against a safe format on save (`Setting::COLOR_FORMAT`: hex, `rgb()`/`hsl()`, named colors), and a stored value that doesn't fit falls back to the default, so nothing can break out of the `<style>` tag.
+- **Turbo**: the theme `<style>` is tracked (`data-turbo-track="reload"`), so saving new colors reloads the page instead of leaving the old ones in the head.
+
 ## 2026-12 — two-factor sign-in: races closed
 
 - **One session per login**: a login gets a session only if it closes its own challenge (`consume_otp_challenge!`), under the user row lock that password reset and `users:disable_two_factor` also take, so neither a second request carrying another valid code nor one still checking while a password reset closed the challenge can open one.
