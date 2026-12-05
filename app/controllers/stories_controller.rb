@@ -26,12 +26,16 @@ class StoriesController < ApplicationController
 
   # GET /stories/:id
   def show
-    # By slug, as Story#to_param builds the URL. Drafts and unpublished stories stay private.
-    @story = Story.published.find_by!(slug: params[:id])
-    # A story left behind by a deleted record, or wrapping an article taken off
-    # the site (archived, back to draft), is not public either.
+    # By slug, as Story#to_param builds the URL. Drafts and unpublished stories
+    # stay private, and so does a story left behind by a deleted record or
+    # wrapping an article that is off the site (the same test as
+    # Article.published). Slugs aren't unique across stories: the newest
+    # public one wins over an older orphan with the same slug.
+    @story = Story.published.where(slug: params[:id]).order(id: :desc).preload(:storyable)
+                  .find { |story| public_storyable?(story.storyable) }
+    raise ActiveRecord::RecordNotFound unless @story
+
     storyable = @story.storyable
-    raise ActiveRecord::RecordNotFound if storyable.nil? || (storyable.is_a?(Article) && !storyable.published?)
 
     respond_to do |format|
       # A story only wraps an article or a video: the page is theirs. Permanent
@@ -40,5 +44,13 @@ class StoriesController < ApplicationController
       format.html { redirect_to polymorphic_path(storyable), status: params[:locale].present? ? :moved_permanently : :found }
       format.json
     end
+  end
+  private
+
+  def public_storyable?(storyable)
+    return false if storyable.nil?
+    return storyable.published? && storyable.published_at.present? if storyable.is_a?(Article)
+
+    true
   end
 end

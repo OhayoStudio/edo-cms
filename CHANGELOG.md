@@ -4,6 +4,13 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — story and tag fixes, stronger tests
+
+- **Story URLs**: `/stories/:slug` uses the same test as `Article.published`, so an article marked published without a publication date answers 404 instead of a permanent redirect to a 404. Slugs aren't unique across stories: the newest public story wins over an older orphan with the same slug.
+- **Tag redirects**: an old tag URL with an unknown `?locale=` or a nested `?page[]` redirects instead of raising a 500.
+- **Tag names** are unique whatever their case, like the keyword lookup ("Hiking" and "hiking" are one tag). Taking another tag's slug shows one "has already been taken", not two.
+- **Tests**: the strings test renders the homepage hero and feature card, reads labels in attributes (placeholders, buttons, aria-labels) and full month names; a Japanese-only tagline stays off English pages; the tag lookup is tested through current and former slugs; the stories redirect follows Accept-Language; deleting a video deletes its story.
+
 ## 2026-12 — two-factor sign-in: races closed
 
 - **One session per login**: a login gets a session only if it closes its own challenge (`consume_otp_challenge!`), under the user row lock that password reset and `users:disable_two_factor` also take, so neither a second request carrying another valid code nor one still checking while a password reset closed the challenge can open one.

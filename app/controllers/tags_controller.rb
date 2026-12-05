@@ -12,8 +12,11 @@ class TagsController < ApplicationController
     # locale is the URL's own (none for an unprefixed one, never the
     # cookie's: a 301 is cached), and the page is kept.
     if @tag.slug.present? && params[:id] != @tag.slug
-      return redirect_to tag_path(@tag.slug, locale: params[:locale].presence, page: params[:page].presence),
-                         status: :moved_permanently
+      # Only values the route accepts: an unknown ?locale= or a nested ?page[]
+      # would make the URL helper raise instead of redirecting.
+      locale = params[:locale].presence_in(I18n.available_locales.map(&:to_s))
+      page = params[:page].presence if params[:page].is_a?(String)
+      return redirect_to tag_path(@tag.slug, locale: locale, page: page), status: :moved_permanently
     end
 
     @articles = @tag.articles.published.readable_in(I18n.locale).page(params[:page])

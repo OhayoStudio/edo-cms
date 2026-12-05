@@ -73,4 +73,12 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
     get "/tags/slow-travel"
     assert_redirected_to "/tags/slow-travel-diary"
   end
+
+  test "a redirect ignores an unknown locale or a nested page instead of failing" do
+    get "/tags/#{@tag.id}?locale=fr"
+    assert_redirected_to "/tags/#{@tag.slug}"
+
+    get "/en/tags/#{@tag.id}?page[a]=1"
+    assert_redirected_to "/en/tags/#{@tag.slug}"
+  end
 end

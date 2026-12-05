@@ -40,8 +40,9 @@ class Admin::TagsControllerTest < ActionDispatch::IntegrationTest
     other = tags(:tag_rails)
     patch admin_tag_path(tag), params: { tag: { slug: other.slug } }
     assert_response :unprocessable_entity
-    assert_select "form[action^='/admin/tags/ruby'][action!='/admin/tags/rails']", count: 1
-    assert_select "form[action^='/admin/tags/#{other.slug}']", count: 0
+    # The action carries ?locale=, so match the path up to it.
+    assert_select "form[action^='#{admin_tag_path(tag)}?']", count: 1
+    assert_select "form[action^='#{admin_tag_path(other)}?']", count: 0
     assert_equal "ruby", tag.reload.slug
     assert_equal other.name, other.reload.name
   end

@@ -43,6 +43,18 @@ class SiteMetaTest < ActionDispatch::IntegrationTest
     assert_select "footer", text: /Shared tagline\./
   end
 
+  test "a Japanese-only text doesn't leak into English when Settings is blank" do
+    @setting.update!(translation_overrides: { "ja" => { "site.meta_description" => "日本語の説明。", "site.tagline" => "日本語のタグライン。" } })
+
+    get root_path(locale: :ja)
+    assert_select "meta[name=description][content=?]", "日本語の説明。"
+    assert_select "footer", text: /日本語のタグライン。/
+
+    get root_path(locale: :en)
+    assert_select "meta[name=description][content=?]", @setting.site_name.presence || "My CMS"
+    assert_select "footer", text: /日本語のタグライン。/, count: 0
+  end
+
   test "a default in config/locales is used when Settings is blank, and the Settings field beats it" do
     with_locale_defaults(tagline: "Locale tagline.", meta_description: "Locale description.") do
       get root_path(locale: :en)

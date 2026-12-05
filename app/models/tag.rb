@@ -10,7 +10,8 @@ class Tag < ApplicationRecord
   has_and_belongs_to_many :articles
 
   # Validations
-  validates :name, presence: true, uniqueness: true
+  # Case-insensitive, like the keyword lookup: "Hiking" and "hiking" are one tag.
+  validates :name, presence: true, uniqueness: { case_sensitive: false }
   validates :slug, presence: true, uniqueness: true
   validate :slug_has_a_letter
   validate :slug_not_in_another_tags_history
@@ -53,7 +54,7 @@ class Tag < ApplicationRecord
   # A former slug still answers for its tag (TagsController redirects it), so
   # another tag can't take it. A tag may return to one of its own.
   def slug_not_in_another_tags_history
-    return if slug.blank?
+    return if slug.blank? || errors.of_kind?(:slug, :taken) # the uniqueness check said so already
 
     taken = FriendlyId::Slug.where(sluggable_type: "Tag", slug: slug)
     taken = taken.where.not(sluggable_id: id) if persisted?
