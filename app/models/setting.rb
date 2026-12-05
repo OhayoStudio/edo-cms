@@ -59,8 +59,17 @@ class Setting < ApplicationRecord
   after_save  { Rails.cache.delete(self.class.instance_cache_key) }
   after_touch { Rails.cache.delete(self.class.instance_cache_key) }
 
+  # Colors are written into a <style> tag on every page, the admin's included,
+  # so only characters a CSS color needs are accepted: nothing that could
+  # close the declaration or the tag. A stored value that doesn't fit falls
+  # back to the default instead of reaching the page.
+  COLOR_FORMAT = /\A[#a-zA-Z0-9(),.%\/ \-]{1,64}\z/
+
+  validate :theme_colors_are_safe
+
   def theme_color(name)
-    theme_colors.presence&.dig(name.to_s).presence || THEME_DEFAULTS[name.to_s]
+    value = theme_colors.presence&.dig(name.to_s).to_s
+    value.match?(COLOR_FORMAT) ? value : THEME_DEFAULTS[name.to_s]
   end
 
   # The site-wide announcement banner shows only when an admin flips it on.
@@ -105,5 +114,13 @@ class Setting < ApplicationRecord
       acc[locale_str] = filtered if filtered.any?
     end
     self[:translation_overrides] = cleaned
+  end
+
+  private
+
+  def theme_colors_are_safe
+    (theme_colors.presence || {}).each do |name, value|
+      errors.add(:theme_colors, :invalid_color, name: name) if value.present? && !value.to_s.match?(COLOR_FORMAT)
+    end
   end
 end

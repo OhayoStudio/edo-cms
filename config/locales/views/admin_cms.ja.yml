@@ -307,6 +307,10 @@ ja:
         newsletter_provider: "ニュースレター提供元"
     errors:
       models:
+        setting:
+          attributes:
+            theme_colors:
+              invalid_color: "%{name} は色の値ではありません（#3d6889 のように入力してください）"
         tag:
           attributes:
             slug:
