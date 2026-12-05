@@ -39,9 +39,10 @@ class StoriesController < ApplicationController
 
     respond_to do |format|
       # A story only wraps an article or a video: the page is theirs. Permanent
-      # only when the URL names its locale; otherwise the target's locale comes
-      # from a cookie or Accept-Language and must not be cached as permanent.
-      format.html { redirect_to polymorphic_path(storyable), status: params[:locale].present? ? :moved_permanently : :found }
+      # only when the URL names a locale the site has; otherwise the target's
+      # locale comes from a cookie or Accept-Language and must not be cached
+      # as permanent.
+      format.html { redirect_to polymorphic_path(storyable), status: url_locale ? :moved_permanently : :found }
       format.json
     end
   end

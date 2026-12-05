@@ -130,4 +130,9 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
       article.destroy!
     end
   end
+
+  test "an unknown locale in the query doesn't make the redirect permanent" do
+    get "/stories/#{@top_story.slug}?locale=fr"
+    assert_response :found
+  end
 end
