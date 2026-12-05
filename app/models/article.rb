@@ -54,6 +54,8 @@ class Article < ApplicationRecord
 
   # Scopes
   scope :published, -> { where.not(published_at: nil).where(status: :published) }
+  # Public listings: newest first, id breaking ties so pages stay stable.
+  scope :newest_first, -> { order(published_at: :desc, id: :desc) }
   scope :featured, -> { where(featured: true) }
   # Articles a reader of `locale` can read: written in it, or bilingual (ja_en).
   scope :readable_in, ->(locale) { where(language: LANGUAGES.select { |_, locales| locales.include?(locale.to_s) }.keys) }

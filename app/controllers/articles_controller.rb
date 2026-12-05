@@ -16,7 +16,7 @@ class ArticlesController < ApplicationController
     end
 
     # Only what this page's reader can read: their language, plus bilingual articles.
-    @articles = @articles.readable_in(I18n.locale).order(published_at: :desc).page(params[:page])
+    @articles = @articles.readable_in(I18n.locale).newest_first.page(params[:page])
     @categories = Category.all
     @authors = Author.all
   end

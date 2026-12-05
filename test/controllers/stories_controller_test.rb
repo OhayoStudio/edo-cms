@@ -130,4 +130,11 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
       article.destroy!
     end
   end
+
+  test "an unknown locale in the query doesn't make the redirect permanent" do
+    get "/stories/#{@top_story.slug}?locale=fr", headers: { "Accept-Language" => "ja" }
+    assert_response :found
+    assert_redirected_to video_url(@top_story.storyable, locale: :ja)
+    assert_nil cookies[:locale]
+  end
 end

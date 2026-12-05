@@ -4,6 +4,11 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — unknown locales, listing order
+
+- **Unknown `?locale=`** (say `?locale=fr`) counts as none: the page keeps the reader's language from the cookie or the browser, the cookie isn't overwritten with the default, and a story URL with it gets a temporary redirect, not a cached permanent one. One helper, `ApplicationController#url_locale`, now decides this for the locale switch, story redirects and tag redirects.
+- **Listings in a stable order**: the articles index, category and tag listings share `Article.newest_first` (`published_at`, then `id`). Category and tag listings had no order at all, and the index had no tie-break, so which articles fell on a page was up to the database and an article could show on two pages.
+
 ## 2026-12 — story and tag fixes, stronger tests
 
 - **Story URLs**: `/stories/:slug` uses the same test as `Article.published`, so an article marked published without a publication date answers 404 instead of a permanent redirect to a 404. Slugs aren't unique across stories: the newest public story wins over an older orphan with the same slug.

@@ -17,12 +17,18 @@ class ApplicationController < ActionController::Base
   # wins and persists so subsequent visits land in the same language.
   def switch_locale(&)
     locale = extract_locale
-    cookies.permanent[:locale] = locale if params[:locale].present?
+    cookies.permanent[:locale] = locale if url_locale
     I18n.with_locale(locale, &)
   end
 
+  # The locale the URL names, if the site has it. An unknown one (?locale=fr)
+  # counts as none: it neither picks the language nor replaces the cookie.
+  def url_locale
+    params[:locale].presence_in(I18n.available_locales.map(&:to_s))
+  end
+
   def extract_locale
-    requested = params[:locale].presence || cookies[:locale].presence || browser_locale
+    requested = url_locale || cookies[:locale].presence || browser_locale
     requested&.to_sym.then { |l| I18n.available_locales.include?(l) ? l : I18n.default_locale }
   end
 
