@@ -4,6 +4,10 @@ Notable changes to EDO CMS. Brand forks track this file to know what's worth che
 
 This project doesn't use tagged releases — `main` is the canonical state. Entries are reverse-chronological and grouped loosely by surface.
 
+## 2026-12 — the admin follows the theme colors
+
+- **Admin theme**: the admin layout injects the `--cms-*` variables from Settings → Theme colors (`cms_theme_style_tag`), as the public layout does. It reached only the public pages before, so anything in the admin that reads them (the editor's colors, `--color-primary` and friends in `theme.css`) kept the stylesheet's built-in palette.
+
 ## 2026-12 — two-factor sign-in: races closed
 
 - **One session per login**: a login gets a session only if it closes its own challenge (`consume_otp_challenge!`), under the user row lock that password reset and `users:disable_two_factor` also take, so neither a second request carrying another valid code nor one still checking while a password reset closed the challenge can open one.
