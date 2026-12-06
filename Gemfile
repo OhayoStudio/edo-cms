@@ -3,7 +3,7 @@ source "https://rubygems.org"
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.4"
 gem "dotenv-rails", groups: %i[development test]
-gem "meta-tags", "~> 2.24"
+gem "meta-tags", "~> 2.25"
 gem "google-cloud-storage", require: false
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
@@ -60,7 +60,7 @@ gem "sentry-rails"
 
 # i18n: ships date/number/pluralization formats for every locale rails-i18n
 # supports (we use Japanese era markers, JP date formats, etc.).
-gem "rails-i18n", "~> 8.0"
+gem "rails-i18n", "~> 8.1"
 
 # Markdown for static pages served by PagesController (terms, privacy,
 # and any per-site additions). Pure Ruby — no system deps.
