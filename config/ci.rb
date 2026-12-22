@@ -46,7 +46,9 @@ workflows_changed = !system("git diff --quiet origin/main...HEAD -- .github/work
 CI.run do
   # The workflow linters are optional (`brew install actionlint zizmor`), except on a branch
   # that changes a workflow.
-  { "actionlint" => "actionlint", "zizmor" => "zizmor --quiet .github/workflows" }.each do |tool, command|
+  # A site with no workflow left has nothing to lint.
+  linters = Dir.glob(".github/workflows/*.{yml,yaml}").any? ? { "actionlint" => "actionlint", "zizmor" => "zizmor --quiet .github/workflows" } : {}
+  linters.each do |tool, command|
     if on_path?(tool)
       step "Workflows: #{tool}", command
     elsif workflows_changed
