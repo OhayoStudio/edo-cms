@@ -5,6 +5,8 @@
 ```bash
 # Development server (port 3107, set in Procfile.dev) + CSS watcher
 bin/dev
+
+bin/ci                    # every CI check locally: commit, push, then run it (a green run sets the ci/local check on the PR)
 ```
 
 ## Architecture
