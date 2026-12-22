@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+require_relative "../config/boot"
+require "active_support/continuous_integration"
+
+# The steps use paths from the repository root, wherever bin/ci is called from.
+Dir.chdir File.expand_path("..", __dir__)
+
+CI = ActiveSupport::ContinuousIntegration
+require_relative "../config/ci.rb"
